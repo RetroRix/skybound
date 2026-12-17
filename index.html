@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.7 - hosted build 2026-12-17 - v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v7.8 - hosted build 2026-12-17 - v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -331,6 +331,12 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
 .lb-nums{font-size:16px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.45}
 .lb-nums span{color:var(--muted)}
 .lb-wing{flex:none;font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 11px;text-transform:uppercase}
+.lb-card[data-lbi]{cursor:pointer}
+.lb-card[data-lbi]:active{border-color:var(--accent)}
+.lb-view{flex:none;font-size:14px;font-weight:900;letter-spacing:1px;color:var(--accent)}
+.fv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fv-head h3{margin:0;font-size:22px}
+.fv-chip{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 11px;text-transform:uppercase;margin-top:8px}
 body.cockpit-fs #cockpitBox{background:#020617}
 body.cockpit-fs .alt-hero .num{font-size:96px}
 body.cockpit-fs .duo .num{font-size:58px}
@@ -685,7 +691,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
 <section id="view-hangar" class="view">
   <h2 class="disp" style="font-size:34px;margin:4px 0">Debrief / Hangar</h2><p class="muted">The aircraft profile below is real — it drives the Fly cockpit’s fuel math live. Maintenance counters start at zero: set them to your aircraft’s actual hours. Logbook, aircraft profile and maintenance counters are saved on this device.</p>
   <div class="grid g3">
-    <div class="card"><h3>Logbook — saved on this device</h3><div class="kpi" id="logTotal">0 <small>flights logged</small></div><p id="logDetail">Flights you record with REC are saved on this device and appear here. Export the last track as GPX from the Fly tab after landing.</p><button class="btn" id="gpxBtn">Export last track GPX</button></div>
+    <div class="card"><h3>Logbook — saved on this device</h3><div class="kpi" id="logTotal">0 <small>flights logged</small></div><p id="logDetail">Flights you record with REC are saved on this device and appear here. Tap any flight below to view it — track map, replay and its own GPX export.</p><button class="btn" id="gpxBtn">Export last track GPX</button></div>
     <div class="card"><h3>Engine — maintenance counters</h3><p class="muted">Starter values — edit them to your real hours and the bars and due notes update instantly.</p><label><strong>Plug &amp; air filter — hrs since service (of 25)</strong><br><input type="number" id="mtPlug" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtPlugBar" style="width:0%"></i></div><p class="muted" id="mtPlugTxt">0 / 25 hrs</p><label><strong>Belt, reeds &amp; carb — hrs since service (of 100)</strong><br><input type="number" id="mtBelt" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtBeltBar" style="width:0%"></i></div><p class="muted" id="mtBeltTxt">0 / 100 hrs</p></div>
     <div class="card"><h3>Wing &amp; reserve</h3><p class="muted">Starter values — edit them to your real dates and the bars and due notes update instantly.</p><label><strong>Wing inspection — months since check (of 12)</strong><br><input type="number" id="mtWing" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtWingBar" style="width:0%"></i></div><p class="muted" id="mtWingTxt">0 / 12 months</p><label><strong>Reserve repack — months since repack (of 6)</strong><br><input type="number" id="mtReserve" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtReserveBar" style="width:0%"></i></div><p class="muted" id="mtReserveTxt">0 / 6 months</p></div>
   </div>
@@ -699,10 +705,35 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
     </div>
     <p class="muted" style="margin-bottom:0">Edit the profile and the ENOUGH / TIGHT verdict, range ring and point-of-no-return in Fly all recalculate.</p>
   </div>
-  <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
+  <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights logged yet — record one with REC on the Fly tab; it will appear here, tap any flight to view it.</p></div></div>
+
+  <!-- ===== FLIGHT VIEWER (Hangar) ===== -->
+  <div class="card" id="flightViewer" style="margin-top:14px" hidden>
+    <div class="fv-head">
+      <div style="min-width:0">
+        <h3 id="fvTitle">Flight</h3>
+        <div class="muted" id="fvSub"></div>
+        <span class="fv-chip" id="fvChip" hidden></span>
+      </div>
+      <button class="btn" id="fvClose" style="flex:none;min-height:44px">✕ Close</button>
+    </div>
+    <div class="db-stats" id="fvStats"></div>
+    <div id="fvTrackWrap" hidden>
+      <div class="flymapbox" style="margin-top:12px">
+        <div id="fvMap" class="lmap"></div>
+        <span class="mapchip" style="left:12px;top:10px" id="fvDistChip">— MI FLOWN</span>
+      </div>
+      <div class="replay">
+        <button class="playbtn" id="fvPlay" aria-label="Play track replay">▶</button>
+        <div class="scrub2"><input type="range" id="fvScrub" min="0" max="0" step="1" value="0" aria-label="Replay position"><div class="times"><span id="fvCur">0:00</span><span>REPLAY</span><span id="fvTot">0:00</span></div></div>
+      </div>
+      <button class="bigbtn btn-ghost" id="fvGpx" style="margin-top:10px">EXPORT THIS FLIGHT GPX</button>
+    </div>
+    <p id="fvNoTrack" class="muted" style="margin:14px 0 0" hidden>Track wasn’t stored for flights logged before the viewer update — new flights save their track automatically.</p>
+  </div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.7-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v7.8-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -714,7 +745,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.7-pwa · 2026-12-17";
+var BUILD="v7.8-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1729,11 +1760,24 @@ function flyTick(){
  $('insTime').textContent=fmtDur(secs); $('flyClock').textContent='REC '+fmtDur(secs);
  updateRTH(); updateFlyMap();
 }
+// Downsample the recorded track for logbook storage: [lat, lon, altFt, tSec] points,
+// at most one point per 4 s of flight, capped at ~400 points, coords rounded to 5 dp.
+function downsampleTrack(pts){
+ if(!pts||pts.length<2)return null;
+ var sel=[pts[0]],lastT=pts[0].t;
+ for(var i=1;i<pts.length;i++){
+   if(pts[i].t==null||lastT==null||pts[i].t-lastT>=4){sel.push(pts[i]);lastT=pts[i].t}
+ }
+ if(sel[sel.length-1]!==pts[pts.length-1])sel.push(pts[pts.length-1]);
+ if(sel.length>400){var capped=[],step=sel.length/400;for(var j=0;j<400;j++)capped.push(sel[Math.floor(j*step)]);sel=capped}
+ return sel.map(function(p){return [Math.round(p.lat*1e5)/1e5,Math.round(p.lon*1e5)/1e5,p.alt!=null?Math.round(p.alt):null,p.t!=null?Math.round(p.t):null]});
+}
 function stopFlight(){
  if(!flying)return;
  flying=false; clearInterval(flyTimer); exitCockpitFS();
  var p=acProfile(); var burned=Math.max(0,R.startFuel-(R.fuelRem!=null?R.fuelRem:R.startFuel));
  var entry={where:'Flight at '+loc.name,site:loc.name,when:new Date().toLocaleString(),dateISO:new Date().toISOString(),dur:fmtDur(secs),durSec:secs,distMi:Math.round(FLY.distMi*10)/10,maxAltFt:Math.round(FLY.maxAltFt),topSpd:Math.round(FLY.topSpdMph),mode:R.realGps?'Real GPS':'Demo',ac:($('hgName').value||'').trim(),fuelBurned:Math.round(burned*100)/100};
+ var savedTrack=downsampleTrack(flyTrack); if(savedTrack)entry.track=savedTrack; // stored WITH the flight so the Hangar viewer can map/replay it later
  if(window._sbSaveFlight)window._sbSaveFlight(entry);
  renderLogbook();
  var lb=SB_STORE.get('logbook',[]);
@@ -1854,12 +1898,17 @@ document.addEventListener('fullscreenchange',function(){if(!document.fullscreenE
 // ---------- Logbook (Hangar cards, backed by the real on-device store) ----------
 function renderLogbook(){
  var lb=SB_STORE.get('logbook',[]); if(!Array.isArray(lb))lb=[];
- if(!lb.length){$('logTotal').innerHTML='0 <small>flights logged</small>';return}
+ if(!lb.length){
+   $('logTotal').innerHTML='0 <small>flights logged</small>';
+   $('logDetail').textContent='Flights you record with REC are saved on this device and appear here. Tap any flight to view it — track map, replay and its own GPX export.';
+   $('recentFlights').innerHTML='<p class="muted">No flights logged yet — record one with REC on the Fly tab; it will appear here, tap any flight to view it.</p>';
+   return;
+ }
  sessionFlights=lb.length;
  var totH=0; lb.forEach(function(f){ if(f.durSec!=null)totH+=f.durSec/3600; else if(f.dur){var parts=String(f.dur).split(':').map(Number); if(parts.length===2)totH+=(parts[0]*60+parts[1])/3600; else if(parts.length===3)totH+=parts[0]+parts[1]/60+parts[2]/3600} });
  $('logTotal').innerHTML=lb.length+' <small>flight(s) · '+totH.toFixed(1)+' hrs total on this device</small>';
- $('logDetail').textContent='Flights recorded with REC are saved on this device and listed below. Export the last track as GPX from the Fly tab after landing.';
- $('recentFlights').innerHTML=lb.slice(0,20).map(function(f){
+ $('logDetail').textContent='Flights recorded with REC are saved on this device and listed below. Tap any flight to view it — track map, replay and its own GPX export.';
+ $('recentFlights').innerHTML=lb.slice(0,20).map(function(f,i){
    var d=f.dateISO?new Date(f.dateISO):(f.when?new Date(f.when):null);
    var mon=d&&!isNaN(d)?d.toLocaleDateString([],{month:'short'}).toUpperCase():'—';
    var day=d&&!isNaN(d)?String(d.getDate()).padStart(2,'0'):'—';
@@ -1869,8 +1918,84 @@ function renderLogbook(){
    else if(f.dur)durLbl=f.dur;
    var nums=durLbl+(f.distMi!=null?' · '+Number(f.distMi).toFixed(1)+' MI':'')+(f.maxAltFt?' · '+Number(f.maxAltFt).toLocaleString()+' FT':'');
    var chip=f.ac||f.mode||'';
-   return '<div class="lb-card"><div class="lb-date"><div class="m">'+mon+'</div><div class="d">'+day+'</div></div><div class="lb-main"><div class="lb-site">'+escapeHtml(site)+'</div><div class="lb-nums">'+escapeHtml(nums)+'</div></div>'+(chip?'<div class="lb-wing">'+escapeHtml(chip)+'</div>':'')+'</div>';
+   return '<div class="lb-card" data-lbi="'+i+'" role="button" tabindex="0" aria-label="View flight at '+escapeHtml(site)+'"><div class="lb-date"><div class="m">'+mon+'</div><div class="d">'+day+'</div></div><div class="lb-main"><div class="lb-site">'+escapeHtml(site)+'</div><div class="lb-nums">'+escapeHtml(nums)+'</div></div>'+(chip?'<div class="lb-wing">'+escapeHtml(chip)+'</div>':'')+'<div class="lb-view">View ›</div></div>';
  }).join('');
+}
+// ---------- Flight viewer (Hangar): one saved flight — stats, track map, replay, GPX ----------
+var fvMap=null,fvLine=null,fvMk=null,fvStartMk=null,fvEndMk=null,fvTimer=null,fvIdx=0,fvPts=[],fvEntry=null;
+function fvStopReplay(){if(fvTimer){clearInterval(fvTimer);fvTimer=null;$('fvPlay').textContent='▶'}}
+function fvReplayTo(i){
+ if(!fvPts.length)return; fvIdx=Math.max(0,Math.min(fvPts.length-1,i));
+ var p=fvPts[fvIdx]; if(fvMk)fvMk.setLatLng([p.lat,p.lon]);
+ $('fvScrub').value=fvIdx; $('fvCur').textContent=fmtDur(p.t||0);
+}
+function openFlightViewer(i){
+ var lb=SB_STORE.get('logbook',[]); if(!Array.isArray(lb))lb=[];
+ var f=lb[i]; if(!f)return;
+ fvEntry=f; fvStopReplay(); fvIdx=0;
+ fvPts=(Array.isArray(f.track)?f.track:[]).map(function(a){return {lat:a[0],lon:a[1],alt:a[2],t:a[3]}});
+ var d=f.dateISO?new Date(f.dateISO):(f.when?new Date(f.when):null);
+ var site=f.site||(f.where||'Flight').replace(/^Flight at /,'');
+ $('fvTitle').textContent=site+(d&&!isNaN(d)?' — '+d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'');
+ $('fvSub').textContent=f.when||'';
+ var chip=f.ac||f.mode||''; $('fvChip').hidden=!chip; $('fvChip').textContent=chip;
+ var durLbl=f.dur||(f.durSec!=null?fmtDur(f.durSec):'—');
+ var cells=[['DURATION',durLbl,''],['DISTANCE',f.distMi!=null?Number(f.distMi).toFixed(1):'—',' MI'],['MAX ALTITUDE',f.maxAltFt?Number(f.maxAltFt).toLocaleString():'—',' FT'],['TOP SPEED',f.topSpd?f.topSpd:'—',' MPH'],['FUEL BURNED',f.fuelBurned!=null?Number(f.fuelBurned).toFixed(2):'—',' GAL']];
+ $('fvStats').innerHTML=cells.map(function(c){return '<div class="cell"><div class="lbl2">'+c[0]+'</div><div class="v">'+escapeHtml(String(c[1]))+(c[1]!=='—'?'<span class="unit">'+c[2]+'</span>':'')+'</div></div>'}).join('');
+ var hasTrack=fvPts.length>1;
+ $('fvTrackWrap').hidden=!hasTrack; $('fvNoTrack').hidden=hasTrack;
+ $('flightViewer').hidden=false;
+ $('flightViewer').scrollIntoView({behavior:'smooth',block:'start'});
+ if(hasTrack){
+   $('fvDistChip').textContent=(f.distMi!=null?Number(f.distMi).toFixed(1):'—')+' MI FLOWN';
+   var scrub=$('fvScrub'); scrub.max=fvPts.length-1; scrub.value=0;
+   $('fvTot').textContent=fmtDur(fvPts[fvPts.length-1].t||f.durSec||0); $('fvCur').textContent='0:00';
+   setTimeout(function(){
+     if(!window.L)return;
+     if(!fvMap){
+       fvMap=L.map('fvMap',{zoomControl:false,attributionControl:false,scrollWheelZoom:false}).setView([fvPts[0].lat,fvPts[0].lon],13);
+       darkTiles().addTo(fvMap);
+       fvLine=L.polyline([],{color:'#ffd21f',weight:5,lineCap:'round'}).addTo(fvMap);
+       fvStartMk=L.circleMarker([0,0],{radius:7,color:'#0a1424',weight:3,fillColor:'#2ee06f',fillOpacity:1}).addTo(fvMap);
+       fvEndMk=L.circleMarker([0,0],{radius:7,color:'#0a1424',weight:3,fillColor:'#ff5252',fillOpacity:1}).addTo(fvMap);
+       fvMk=L.circleMarker([0,0],{radius:8,color:'#0a1424',weight:3,fillColor:'#39c2ff',fillOpacity:1}).addTo(fvMap);
+     }
+     var pts=fvPts.map(function(p){return [p.lat,p.lon]});
+     fvLine.setLatLngs(pts);
+     fvStartMk.setLatLng(pts[0]); fvEndMk.setLatLng(pts[pts.length-1]);
+     fvReplayTo(0);
+     fvMap.invalidateSize(); fvMap.fitBounds(fvLine.getBounds().pad(0.15));
+   },90);
+ }
+}
+function closeFlightViewer(){fvStopReplay();$('flightViewer').hidden=true}
+$('fvClose').addEventListener('click',closeFlightViewer);
+$('fvScrub').addEventListener('input',function(e){fvStopReplay();fvReplayTo(parseInt(e.target.value,10)||0)});
+$('fvPlay').addEventListener('click',function(){
+ if(fvTimer){fvStopReplay();return}
+ if(fvPts.length<2){showToast('No stored track to replay for this flight.');return}
+ if(fvIdx>=fvPts.length-1)fvIdx=0;
+ this.textContent='❚❚';
+ var step=Math.max(1,Math.round(fvPts.length/220));
+ fvTimer=setInterval(function(){fvIdx+=step;if(fvIdx>=fvPts.length-1){fvReplayTo(fvPts.length-1);fvStopReplay();return}fvReplayTo(fvIdx)},90);
+});
+$('fvGpx').addEventListener('click',function(){exportFlightGPX(fvEntry)});
+$('recentFlights').addEventListener('click',function(e){var c=e.target.closest?e.target.closest('[data-lbi]'):null;if(c)openFlightViewer(parseInt(c.getAttribute('data-lbi'),10))});
+$('recentFlights').addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var c=e.target.closest?e.target.closest('[data-lbi]'):null;if(c){e.preventDefault();openFlightViewer(parseInt(c.getAttribute('data-lbi'),10))}});
+// Per-flight GPX, built from the flight's OWN stored track points (ele in metres, absolute times from dateISO + tSec).
+function exportFlightGPX(f){
+ if(!f||!Array.isArray(f.track)||f.track.length<2){showToast('No stored track for this flight — GPX needs a saved track.');return}
+ var t0=f.dateISO?Date.parse(f.dateISO):null; if(isNaN(t0))t0=null;
+ var pts=f.track.map(function(a){
+   var s='<trkpt lat="'+a[0]+'" lon="'+a[1]+'">';
+   if(a[2]!=null)s+='<ele>'+(a[2]*0.3048).toFixed(1)+'</ele>';
+   if(t0&&a[3]!=null)s+='<time>'+new Date(t0+a[3]*1000).toISOString()+'</time>';
+   return s+'</trkpt>';
+ }).join('');
+ var gpx='<?xml version="1.0"?><gpx version="1.1" creator="Skybound"><trk><name>'+escapeHtml(f.site||'Skybound flight')+'</name><trkseg>'+pts+'</trkseg></trk></gpx>';
+ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'}));
+ a.download='skybound-flight-'+(f.dateISO?String(f.dateISO).slice(0,10):'log')+'.gpx'; a.click();
+ showToast('GPX exported for this flight.');
 }
 // ---------- Preflight checklist (same store as the Brief checklist) ----------
 function renderFlyChecks(){
@@ -1893,7 +2018,16 @@ function renderFlyChecks(){
  var ck=SB_STORE.get('checklist',null);
  var boxes=document.querySelectorAll('#checklist input[type=checkbox]');
  boxes.forEach(function(b,i){if(ck&&ck[i])b.checked=true;b.addEventListener('change',function(){var arr=[];boxes.forEach(function(x){arr.push(x.checked)});SB_STORE.set('checklist',arr);renderFlyChecks()})});
- window._sbSaveFlight=function(entry){var arr=SB_STORE.get('logbook',[]);if(!Array.isArray(arr))arr=[];arr.unshift(entry);SB_STORE.set('logbook',arr.slice(0,200))};
+ window._sbSaveFlight=function(entry){
+   var arr=SB_STORE.get('logbook',[]);if(!Array.isArray(arr))arr=[];
+   arr.unshift(entry); arr=arr.slice(0,200);
+   // Storage guard: stored tracks are the bulkiest part of the logbook. If the serialized
+   // logbook would exceed ~3.5 MB (safely under the localStorage quota, which SB_STORE
+   // fails silently), strip tracks from the OLDEST entries first — summaries always stay.
+   var json=JSON.stringify(arr);
+   for(var i=arr.length-1;i>0&&json.length>3500000;i--){if(arr[i].track){delete arr[i].track;json=JSON.stringify(arr)}}
+   SB_STORE.set('logbook',arr);
+ };
  renderLogbook(); renderFlyChecks(); syncEndurance();
 })();
 
