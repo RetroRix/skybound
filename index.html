@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.2 - hosted build 2026-12-17 - v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) -->
+<!-- SKYBOUND PWA v7.3 - hosted build 2026-12-17 - v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -373,6 +373,16 @@ body.cockpit-fs .duo .num{font-size:52px}
 .map-exit{right:88px;transition:right .38s cubic-bezier(.32,.9,.3,1)}
 .mapbox.rail-gone .map-exit{right:10px}
 
+/* ===== v7.3: TRUE in-page fullscreen — map expanded mode + Fly cockpit cover the WHOLE viewport (app header + bottom nav included).
+   Root cause of the old behaviour: #view-map .mapbox{height:min(76vh,680px)} / 560px @<=700px out-specifies .mapbox.fs (ID beats classes),
+   so the fixed box kept its capped height and the bottom of the screen (incl. the fixed nav) stayed exposed. ===== */
+#view-map .mapbox.fs{height:100vh;height:100dvh;min-height:0;z-index:200}
+#view-map .mapbox:fullscreen{width:100%!important;height:100%!important}
+body.map-fs{overflow:hidden}
+body.cockpit-fs{overflow:hidden}
+body.cockpit-fs #cockpitBox{position:fixed;inset:0;height:100vh;height:100dvh;overflow-y:auto;z-index:200}
+body.cockpit-fs #flyHH{min-height:100%;border-radius:0}
+
 </style>
 </head>
 <body>
@@ -666,7 +676,7 @@ body.cockpit-fs .duo .num{font-size:52px}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.2-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v7.3-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -678,7 +688,7 @@ body.cockpit-fs .duo .num{font-size:52px}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.2-pwa · 2026-12-17";
+var BUILD="v7.3-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1671,13 +1681,14 @@ async function lockWake(){try{if('wakeLock' in navigator){wakeLock=await navigat
 function unlockWake(){try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof flying!=='undefined'&&flying)lockWake()});
 function fsBtnLabel(){var on=document.body.classList.contains('cockpit-fs');var b=$('fsBtnFly');if(b)b.textContent=on?'✕ Exit full screen':'⛶ Full screen';var b2=$('fsBtnPre');if(b2)b2.textContent=on?'✕ Exit full screen':'⛶ Full screen'}
-function enterCockpitFS(){document.body.classList.add('cockpit-fs');fsBtnLabel();lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement){document.documentElement.requestFullscreen().catch(function(){})}}
-function exitCockpitFS(){document.body.classList.remove('cockpit-fs');fsBtnLabel();unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}
-function toggleFlyFS(){var on=document.body.classList.toggle('cockpit-fs');fsBtnLabel();if(on){lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(function(){})}else{if(!(typeof flying!=='undefined'&&flying))unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}}
-function syncMapExitFs(){var box=document.querySelector('.mapbox'),ex=$('mapExitFs');if(!box||!ex)return;ex.hidden=!(box.classList.contains('fs')||document.fullscreenElement===box)}
+function enterCockpitFS(){document.body.classList.add('cockpit-fs');fsBtnLabel();lockWake();sizeFlyMapSoon();if(document.documentElement.requestFullscreen&&!document.fullscreenElement){document.documentElement.requestFullscreen().catch(function(){})}}
+function exitCockpitFS(){document.body.classList.remove('cockpit-fs');fsBtnLabel();unlockWake();sizeFlyMapSoon();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}
+function toggleFlyFS(){var on=document.body.classList.toggle('cockpit-fs');fsBtnLabel();sizeFlyMapSoon();if(on){lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(function(){})}else{if(!(typeof flying!=='undefined'&&flying))unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}}
+function syncMapExitFs(){var box=document.querySelector('.mapbox'),ex=$('mapExitFs');if(!box||!ex)return;var on=box.classList.contains('fs')||document.fullscreenElement===box;ex.hidden=!on;document.body.classList.toggle('map-fs',on)}
+function sizeFlyMapSoon(){setTimeout(function(){if(typeof flyMap!=='undefined'&&flyMap)flyMap.invalidateSize()},140)}
 function exitMapFS(){var box=document.querySelector('.mapbox');if(box)box.classList.remove('fs');if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});syncMapExitFs();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize();sizeWindCanvas()},120)}
 function toggleMapFS(){var box=document.querySelector('.mapbox');if(!box)return;if(document.fullscreenElement){document.exitFullscreen();return}box.classList.add('fs');syncMapExitFs();if(box.requestFullscreen){box.requestFullscreen().catch(function(){showToast('Fullscreen API not available here - the map is expanded in-page instead. Tap ✕ Exit to close it.');syncMapExitFs()})}setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize();sizeWindCanvas()},350)}
-document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement){var b=document.querySelector('.mapbox.fs');if(b)b.classList.remove('fs')}syncMapExitFs();fsBtnLabel();if(typeof leafMap!=='undefined'&&leafMap)setTimeout(function(){leafMap.invalidateSize();sizeWindCanvas()},120)});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement){var b=document.querySelector('.mapbox.fs');if(b)b.classList.remove('fs')}syncMapExitFs();fsBtnLabel();sizeFlyMapSoon();if(typeof leafMap!=='undefined'&&leafMap)setTimeout(function(){leafMap.invalidateSize();sizeWindCanvas()},120)});
 // ---------- Logbook (Hangar cards, backed by the real on-device store) ----------
 function renderLogbook(){
  var lb=SB_STORE.get('logbook',[]); if(!Array.isArray(lb))lb=[];
