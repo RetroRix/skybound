@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v6.0 - hosted build 2026-12-16 -->
+<!-- SKYBOUND PWA v6.1 - hosted build 2026-12-16 - QA fix pass: status line wraps (no mid-word clip), larger Fly secondary numerals -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -95,6 +95,14 @@ body.cockpit-fs{padding-bottom:0!important}
 body.cockpit-fs main.wrap{padding:0;max-width:none}
 body.cockpit-fs #view-fly>h2,body.cockpit-fs #view-fly>p{display:none!important}
 body.cockpit-fs #cockpitBox{border-radius:0;border:0;min-height:100dvh}
+body.cockpit-fs .instr b{font-size:46px}
+body.cockpit-fs #view-fly .g3 .instr b{font-size:32px!important}
+body.cockpit-fs .instr span{font-size:12px}
+body.cockpit-fs #flyClock,body.cockpit-fs #homeStatus{font-size:17px;font-weight:700}
+body.cockpit-fs #rthTimeGS{font-size:38px!important}
+body.cockpit-fs #rthHdgTxt{font-size:15px!important}
+body.cockpit-fs #rthHeadwind{font-size:15px!important}
+body.cockpit-fs .rth .lbl{font-size:12px}
 .mapbox.fs{position:fixed;inset:0;z-index:80;border-radius:0}
 .mapbox.fs #leafMap{height:100%!important}
 .mapbox:fullscreen{border-radius:0;background:#0b2a4a}
@@ -105,7 +113,11 @@ body.cockpit-fs #cockpitBox{border-radius:0;border:0;min-height:100dvh}
  .logo-mark{width:32px;height:32px;font-size:17px;border-radius:9px}
  .locbtn{flex:1 1 auto;min-height:40px;padding:8px 10px;font-size:13px}
  #refreshBtn{min-height:40px;padding:8px 10px}
- .livebar{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;padding:0 10px 6px;font-size:11px;gap:6px}
+ .livebar{flex-wrap:wrap;overflow:visible;white-space:normal;padding:0 10px 6px;font-size:11px;gap:2px 6px;line-height:1.4;align-items:flex-start}
+ .livebar #fetchStatus{flex:1 1 170px;min-width:0}
+ .livebar #gpsNote{flex:1 1 100%}
+ .livebar #gpsNote:empty{display:none}
+ .livebar .live-dot{margin-top:3px}
  .livebar #locCoords,.livebar #buildVer{display:none}
  .hero{min-height:0;padding:16px}
  #view-fly>h2{font-size:21px;margin:0 0 2px}
@@ -114,8 +126,9 @@ body.cockpit-fs #cockpitBox{border-radius:0;border:0;min-height:100dvh}
  .instr{padding:12px 8px}
  .instr b{font-size:32px}
  #view-fly .g3{grid-template-columns:repeat(3,1fr)}
- #view-fly .g3 .instr{padding:10px 5px}
- #view-fly .g3 .instr b{font-size:18px!important}
+ #view-fly .g3 .instr{padding:12px 6px}
+ #view-fly .g3 .instr b{font-size:26px!important}
+ #rthTimeGS{font-size:32px!important}
  .rec{width:84px;height:84px}
 }
 </style>
@@ -260,13 +273,13 @@ body.cockpit-fs #cockpitBox{border-radius:0;border:0;min-height:100dvh}
             <circle cx="100" cy="100" r="7" fill="#fff"/>
           </svg>
           <div class="lbl">Bearing to home</div><div class="big hh-grow" id="rthBearing" style="font-size:40px">—</div>
-          <div style="color:#cbd5e1;font-size:13px" id="rthHdgTxt">Your heading: — · Arrow = home, dashed = your nose</div>
+          <div style="color:#cbd5e1;font-size:14px" id="rthHdgTxt">Your heading: — · Arrow = home, dashed = your nose</div>
           <div class="lbl" style="margin-top:8px">Distance to home</div><div class="big hh-grow" id="rthDist" style="font-size:40px">—</div>
         </div>
         <div>
           <div class="lbl">Time home — wind-corrected (the honest number)</div>
           <div class="big hh-grow" id="rthTimeWind" style="font-size:48px;color:#facc15">—</div>
-          <p style="color:#cbd5e1;font-size:13px;line-height:1.6;margin:6px 0" id="rthHeadwind">Cruise minus headwind on the home bearing = your real speed home.</p>
+          <p style="color:#cbd5e1;font-size:15px;line-height:1.6;margin:6px 0" id="rthHeadwind">Cruise minus headwind on the home bearing = your real speed home.</p>
           <div class="lbl" style="margin-top:10px">Time home — at current ground speed</div>
           <div class="big" id="rthTimeGS" style="font-size:28px">—</div>
           <p style="color:#94a3b8;font-size:12px;line-height:1.5;margin:4px 0">Flattering if you’re running downwind — don’t plan on it.</p>
