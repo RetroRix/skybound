@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v6.1 - hosted build 2026-12-16 - QA fix pass: status line wraps (no mid-word clip), larger Fly secondary numerals -->
+<!-- SKYBOUND PWA v6.2 - hosted build 2026-12-16 - QA fix pass: Live screen single-column at phone width (no card clip), RTH grid collapses on phones, taller desktop bottom clearance for the floating nav, map-fallback text clears the overlay chips -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -21,7 +21,7 @@
 <style>
 :root{--bg:#0a0f1a;--bg2:#0f172a;--card:#131e33;--card2:#18263f;--line:#233656;--text:#eef2ff;--muted:#9db0d1;--dim:#6b82a6;--green:#22c55e;--green-bg:#052e16;--amber:#f59e0b;--amber-bg:#451a03;--red:#ef4444;--red-bg:#450a0a;--sky:#38bdf8;--accent:#facc15;--radius:18px}
 @media(prefers-color-scheme:light){:root{--bg:#e8eef7;--bg2:#fff;--card:#fff;--card2:#f1f5fb;--line:#d6deee;--text:#0f1a2e;--muted:#4a5f83;--dim:#7a8fb3;--green-bg:#dcfce7;--amber-bg:#fef3c7;--red-bg:#fee2e2}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;padding-bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 a{color:var(--sky)}button,select,input{font:inherit;min-height:44px}
 .mono{font-family:"IBM Plex Mono",monospace}.disp{font-family:Archivo,sans-serif;letter-spacing:-.02em}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -125,11 +125,14 @@ body.cockpit-fs .rth .lbl{font-size:12px}
  .cockpit{padding:12px}
  .instr{padding:12px 8px}
  .instr b{font-size:32px}
- #view-fly .g3{grid-template-columns:repeat(3,1fr)}
+ #view-fly .g3.dimmer{grid-template-columns:repeat(3,1fr)}
  #view-fly .g3 .instr{padding:12px 6px}
  #view-fly .g3 .instr b{font-size:26px!important}
  #rthTimeGS{font-size:32px!important}
  .rec{width:84px;height:84px}
+ #view-live .g2{grid-template-columns:1fr}
+ #view-live .g2>*{min-width:0}
+ #liveLink{min-width:0}
 }
 </style>
 </head>
@@ -363,7 +366,7 @@ body.cockpit-fs .rth .lbl{font-size:12px}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v5.0 · 2026-12-16 · Live-at-open</span></p>
+<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v6.2-pwa · 2026-12-16 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -375,7 +378,7 @@ body.cockpit-fs .rth .lbl{font-size:12px}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v6.0-pwa · 2026-12-16";
+var BUILD="v6.2-pwa · 2026-12-16";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -721,7 +724,7 @@ var leafMap=null,arrowLayer=null,launchMk=null,gridData=null,rvRadarL=null,rvSat
 function starIcon(){return L.divIcon({className:'',html:'<div style="font-size:26px;color:#facc15;text-shadow:0 1px 5px #000;text-align:center;line-height:1">★</div>',iconSize:[30,30],iconAnchor:[15,15]})}
 function ensureMap(){
  if(leafMap){leafMap.invalidateSize();return}
- if(!window.L){var f=$('leafMap'); if(f)f.innerHTML='<p style="color:#fff;padding:16px;line-height:1.6">The map library could not load (connection) — location, verdict and brief still work. Reload to retry the map.</p>'; return}
+ if(!window.L){var f=$('leafMap'); if(f)f.innerHTML='<p style="color:#fff;padding:96px 16px 16px;line-height:1.6">The map library could not load (connection) — location, verdict and brief still work. Reload to retry the map.</p>'; return}
  leafMap=L.map('leafMap',{scrollWheelZoom:false}).setView([loc.lat,loc.lon],9);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
  arrowLayer=L.layerGroup().addTo(leafMap);
