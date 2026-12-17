@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.5 - hosted build 2026-12-17 - v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v7.6 - hosted build 2026-12-17 - v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -702,7 +702,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.5-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v7.6-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -714,7 +714,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.5-pwa · 2026-12-17";
+var BUILD="v7.6-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1134,13 +1134,27 @@ function dirName16(d){if(d==null||isNaN(d))return'—';return DIRS16[Math.round(
 function windColor(s){var stops=[[0,'#2b6cb0'],[5,'#38b2ac'],[10,'#48bb78'],[15,'#ecc94b'],[20,'#ed8936'],[25,'#e53e3e'],[32,'#97266d']];for(var i=1;i<stops.length;i++){if(s<=stops[i][0])return stops[i][1]}return '#97266d'}
 function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function mixMono(stops,t){var seg=Math.min(stops.length-2,Math.floor(t*(stops.length-1))),f=t*(stops.length-1)-seg;var a=hexRgb(stops[seg]),b=hexRgb(stops[seg+1]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
+// Wash layers each own a value→color scale (v7.6). Before this, every non-mono wash fed its
+// VALUE through windColor() — the wind-SPEED palette — so 28°F painted like a 28 mph wind (red)
+// while the legend showed the layer's real scale. Now the wash interpolates the layer's own
+// stops by value, and the legend gradient is DERIVED from the same stops, so map and legend
+// can never disagree again. (Wind particles/arrows still use windColor — that IS wind speed.)
+var WASH_STOPS={
+ temp:[[20,'#31369e'],[45,'#2b6cb0'],[57,'#38b2ac'],[70,'#ecc94b'],[95,'#e53e3e']],
+ gusts:[[0,'#2b6cb0'],[8,'#38b2ac'],[15,'#48bb78'],[22,'#ecc94b'],[30,'#ed8936'],[38,'#e53e3e'],[45,'#97266d']],
+ rain:[[0,'#0e2a1a'],[33,'#1f7a4d'],[67,'#38b2ac'],[100,'#2b6cb0']],
+ cape:[[0,'#12331f'],[500,'#2f9e44'],[1500,'#ecc94b'],[2250,'#ed8936'],[3000,'#e53e3e']]
+};
+function mixStops(stops,val){if(val<=stops[0][0])return hexRgb(stops[0][1]);for(var i=1;i<stops.length;i++){if(val<=stops[i][0]){var a=hexRgb(stops[i-1][1]),b=hexRgb(stops[i][1]),f=(val-stops[i-1][0])/(stops[i][0]-stops[i-1][0]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}}return hexRgb(stops[stops.length-1][1])}
+function gradFromStops(stops,lo,hi){return 'linear-gradient(90deg,'+stops.map(function(s){return s[1]+' '+(Math.round((s[0]-lo)/(hi-lo)*1000)/10)+'%'}).join(',')+')'}
+function washColor(cfg,val,t){return cfg.mono?mixMono(cfg.mono,t):mixStops(cfg.stops,val)}
 function layerCfg(){
  switch(M.layer){
-  case 'gusts': return {key:'wind_gusts_10m',cap:'GUSTS · MPH',grad:'linear-gradient(90deg,#2b6cb0,#38b2ac,#48bb78,#ecc94b,#ed8936,#e53e3e,#97266d)',ticks:['0','15','30','45+'],max:45,alpha:.34};
+  case 'gusts': return {key:'wind_gusts_10m',cap:'GUSTS · MPH',stops:WASH_STOPS.gusts,grad:gradFromStops(WASH_STOPS.gusts,0,45),ticks:['0','15','30','45+'],max:45,alpha:.34};
   case 'clouds': return {key:'cloud_cover',cap:'CLOUD COVER · %',grad:'linear-gradient(90deg,#101c33,#33507e,#7d94b8,#cfdcee)',ticks:['0','50','100',''],max:100,alpha:.5,mono:['#0d1830','#5f7ba6','#aebfd8','#e8eef7']};
-  case 'rain': return {key:'precipitation_probability',cap:'PRECIP CHANCE · %',grad:'linear-gradient(90deg,#0e2a1a,#1f7a4d,#38b2ac,#2b6cb0)',ticks:['0','50','100',''],max:100,alpha:.45};
-  case 'temp': return {key:'temperature_2m',cap:'TEMPERATURE · °F',grad:'linear-gradient(90deg,#31369e,#2b6cb0,#38b2ac,#ecc94b,#e53e3e)',ticks:['20','45','70','95'],max:95,min:20,alpha:.4};
-  case 'cape': return {key:'cape',cap:'CAPE · J/KG',grad:'linear-gradient(90deg,#12331f,#2f9e44,#ecc94b,#ed8936,#e53e3e)',ticks:['0','1000','2000','3000+'],max:3000,alpha:.4};
+  case 'rain': return {key:'precipitation_probability',cap:'PRECIP CHANCE · %',stops:WASH_STOPS.rain,grad:gradFromStops(WASH_STOPS.rain,0,100),ticks:['0','50','100',''],max:100,alpha:.45};
+  case 'temp': return {key:'temperature_2m',cap:'TEMPERATURE · °F',stops:WASH_STOPS.temp,grad:gradFromStops(WASH_STOPS.temp,20,95),ticks:['20','45','70','95'],max:95,min:20,alpha:.4};
+  case 'cape': return {key:'cape',cap:'CAPE · J/KG',stops:WASH_STOPS.cape,grad:gradFromStops(WASH_STOPS.cape,0,3000),ticks:['0','1000','2000','3000+'],max:3000,alpha:.4};
   default: return null;
  }
 }
@@ -1259,7 +1273,7 @@ function drawWash(){
    var k=(y*N+x)*4;
    if(val==null){img.data[k+3]=0;continue}
    var t=Math.max(0,Math.min(1,(val-lo)/(hi-lo)));
-   var c=cfg.mono?mixMono(cfg.mono,t):hexRgb(windColor(lo+t*(hi-lo)));
+   var c=washColor(cfg,val,t);
    img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=Math.round(255*(cfg.alpha*(0.35+0.65*t)));
  }}
  ctx.putImageData(img,0,0);
