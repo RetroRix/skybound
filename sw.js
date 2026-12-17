@@ -1,7 +1,7 @@
 /* Skybound service worker — caches the app shell for offline open.
    Weather/API/tile traffic is cross-origin and always goes to the network;
    the app itself labels any last-good data it shows as stale. */
-const CACHE = 'skybound-shell-v13';
+const CACHE = 'skybound-shell-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

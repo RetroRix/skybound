@@ -364,8 +364,8 @@ body.cockpit-fs .duo .num{font-size:52px}
 
 /* ===== v7.1: map side menus auto-hide — slide off-edge after ~4s idle, slim edge tabs to recall; Exit pill clears the rail ===== */
 .map-altbox,.map-rail{transition:transform .38s cubic-bezier(.32,.9,.3,1)}
-.map-altbox.autohide{transform:translate(calc(-100% - 16px),-56%)}
-.map-rail.autohide{transform:translate(calc(100% + 16px),-56%)}
+.map-altbox.autohide{transform:translate(calc(-100% - 34px),-56%)}
+.map-rail.autohide{transform:translate(calc(100% + 34px),-56%)}
 .map-tab{position:absolute;top:50%;transform:translateY(-50%);z-index:949;display:flex;align-items:center;justify-content:center;min-height:64px;min-width:28px;padding:12px 5px;border:1px solid rgba(140,170,220,.38);background:rgba(7,13,26,.8);color:#cfe0f7;font-size:10.5px;font-weight:800;letter-spacing:.16em;writing-mode:vertical-rl;cursor:pointer;backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s}
 .map-tab.on{opacity:1;pointer-events:auto}
 #altTab{left:0;border-left:0;border-radius:0 12px 12px 0}
