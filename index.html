@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.9 - hosted build 2026-12-17 - v7.9: Fly cockpit map gains a heading-orientation toggle at Rick's request ("option to change heading on flying map. Like true north and such"): NORTH UP (true north at the top — the default, unchanged) or HEADING UP. Leaflet has no native rotation, so heading-up rotates the #flyMap container with a CSS transform (origin centre) scaled per-angle so the rotated corners always cover the cockpit box; track, range ring, home and position markers live inside the rotated element and stay geographically correct, while the map chips and the toggle itself are siblings of #flyMap and never rotate. Rotation is smoothed — course samples are vector-averaged and an rAF loop interpolates hdgDisp toward the target (no snapping/jitter); a null GPS course or speed under ~3 mph HOLDS the last good heading instead of spinning the map, and demo mode feeds the sim's course (its direction of travel) so the mode is fully demonstrable on the ground. The position marker counter-rotates in heading-up so it points up the screen. The toggle is a glove-sized chip on the cockpit map ("N ↑" / "HDG ↑"), the choice persists on-device (sb_flyOrient), map dragging is disabled while heading-up (the map is locked to the aircraft), switching back to north-up unwinds the rotation cleanly to 0, and the Head Home relative-bearing arrow and its math are untouched + v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v8.0 - hosted build 2026-12-17 - v8.0: V2 LIVE TRACKING IS REAL at Rick's go (2026-12-17): the Live screen's share code used to be session decoration — nothing left the device. Now the pilot publishes position every ~5 s to a public MQTT relay (broker.emqx.io:8084 over WSS, mqtt.js 5.10.1 with SRI; transport proven end-to-end from a browser before building on it: connect, retained publish, second-client retained delivery and retained clear all passed; test.mosquitto.org WSS did not complete a connection in the same tests) on topic skybound/live/<code>, where the code is a 16-char unguessable per-device code (persisted; "New code" rotates it). The retained message means a viewer opening the link mid-flight sees the pilot immediately. Share link = the app URL + ?follow=<code>, which opens a dedicated read-only follow view: Leaflet map, live marker, building trail, altitude/speed/heading strip and "updated Xs ago", with honest states — LIVE, STALE (no update >60 s: "Signal quiet", last position held, never faked live), ENDED (pilot stopped; also the broker Last Will if the pilot vanishes), WAITING (no position yet). Sharing auto-starts with a REC flight when Auto-share is on (default) and stops at landing; manual ground sharing works too, and Demo flights publish, so the whole loop is testable on the ground. The code is the only key — anyone with the link can watch while sharing is on; that is the share model and the UI says so plainly + v7.9: Fly cockpit map gains a heading-orientation toggle at Rick's request ("option to change heading on flying map. Like true north and such"): NORTH UP (true north at the top — the default, unchanged) or HEADING UP. Leaflet has no native rotation, so heading-up rotates the #flyMap container with a CSS transform (origin centre) scaled per-angle so the rotated corners always cover the cockpit box; track, range ring, home and position markers live inside the rotated element and stay geographically correct, while the map chips and the toggle itself are siblings of #flyMap and never rotate. Rotation is smoothed — course samples are vector-averaged and an rAF loop interpolates hdgDisp toward the target (no snapping/jitter); a null GPS course or speed under ~3 mph HOLDS the last good heading instead of spinning the map, and demo mode feeds the sim's course (its direction of travel) so the mode is fully demonstrable on the ground. The position marker counter-rotates in heading-up so it points up the screen. The toggle is a glove-sized chip on the cockpit map ("N ↑" / "HDG ↑"), the choice persists on-device (sb_flyOrient), map dragging is disabled while heading-up (the map is locked to the aircraft), switching back to north-up unwinds the rotation cleanly to 0, and the Head Home relative-bearing arrow and its math are untouched + v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
 <style>
 :root{--bg:#0a0f1a;--bg2:#0f172a;--card:#131e33;--card2:#18263f;--line:#233656;--text:#eef2ff;--muted:#9db0d1;--dim:#6b82a6;--green:#22c55e;--green-bg:#052e16;--amber:#f59e0b;--amber-bg:#451a03;--red:#ef4444;--red-bg:#450a0a;--sky:#38bdf8;--accent:#facc15;--radius:18px}
 @media(prefers-color-scheme:light){:root{--bg:#e8eef7;--bg2:#fff;--card:#fff;--card2:#f1f5fb;--line:#d6deee;--text:#0f1a2e;--muted:#4a5f83;--dim:#7a8fb3;--green-bg:#dcfce7;--amber-bg:#fef3c7;--red-bg:#fee2e2}}
@@ -149,6 +150,22 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
  .grid.g2,.grid.g3,.grid.g4{grid-template-columns:1fr!important}
  .grid>*{min-width:0}
 }
+
+/* ===== Skybound v8.0 — v2 live tracking (follow view + share states) ===== */
+#followView{position:fixed;inset:0;z-index:500;background:#0a1424;color:#eef2ff;display:flex;flex-direction:column}
+#followView[hidden]{display:none}
+#fwMap{flex:1 1 auto;min-height:0;width:100%;background:#0a1424}
+.fw-head{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid var(--line)}
+.fw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.fw-stat{background:#18263f;border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}
+.fw-stat span{display:block;font-size:10px;letter-spacing:.08em;color:#9db0d1;font-weight:700}
+.fw-stat b{display:block;font-size:19px;margin-top:2px;white-space:nowrap;overflow:hidden}
+.fw-pill{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.06em;white-space:nowrap}
+.fw-pill.st-live{background:#052e16;color:#4ade80;border:1px solid #22c55e}
+.fw-pill.st-stale{background:#451a03;color:#fbbf24;border:1px solid #f59e0b}
+.fw-pill.st-ended{background:#450a0a;color:#fca5a5;border:1px solid #ef4444}
+.fw-pill.st-wait{background:#172554;color:#93c5fd;border:1px solid #3b82f6}
+.fw-pill.st-off{background:#1e293b;color:#94a3b8;border:1px solid #475569}
 
 /* ===== Skybound v7.0 — Windy-grade map + Gaggle-grade fly ===== */
 /* ---------- MAP ---------- */
@@ -679,10 +696,10 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
 </section>
 
 <section id="view-live" class="view">
-  <h2 class="disp" style="font-size:34px;margin:4px 0">Live / Friends — hybrid sharing</h2><p class="muted">Shareable by link, no account wall. Family follows by code in v1; full friend-to-friend live relay is the v2 bolt-on — this screen is ready for it and does not pretend the relay is live today.</p>
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Live / Friends — live tracking</h2><p class="muted">Shareable by link, no account wall. Family follows your flight live on any phone browser — the v2 relay is on. Your position goes to a public relay under your code only while sharing is on.</p>
   <div class="grid g2">
-    <div class="card"><h3>Your live track code</h3><p>Family enters this code in the app to follow your track, altitude &amp; ETA home — it expires when you land. The code is generated on this device for this session.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="liveLink" readonly value="" style="flex:1;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 14px"><button class="btn primary" onclick="copyCode()">Copy code</button></div><p id="copyMsg" class="muted"></p><label class="check"><input type="checkbox" checked><span><strong>Live tracking on for next flight</strong><br><span class="muted">Also show me on the group map when I’m flying (relay arrives in v2)</span></span></label></div>
-    <div class="card"><h3>How sharing works in this build</h3><p><strong>Today:</strong> anyone with the Skybound link opens it to <em>their</em> location with live weather — no sign-in. Your track code above is the handoff family uses once the v2 relay is switched on.</p><p><strong>Designed-in:</strong> friends on the map, group fly-in board, and shared launch sites plug into the same location + flight state this build already keeps — no rebuild needed.</p><p class="muted">No fake “friends flying now” list is shown — when the relay is off, this card says so.</p></div>
+    <div class="card"><h3>Share my live track</h3><p>When sharing is on, this device publishes your position every ~5 seconds to a public relay. Anyone with your link watches you live on a map — no app, no account, no sign-in. Your code stays the same on this device until you make a new one.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="shareStartBtn" style="min-height:48px">▶ Share my live track</button><button class="btn" id="shareStopBtn" style="min-height:48px" hidden>■ Stop sharing</button><span id="shareState" class="fw-pill st-off">SHARING OFF</span></div><p id="shareStatus" style="margin:10px 0 0">Sharing is off. Turn it on here, or leave Auto-share on and it starts with your next flight.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="liveLink" readonly value="" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 14px"><button class="btn primary" onclick="copyCode()">Copy link</button></div><p id="copyMsg" class="muted"></p><p class="muted" style="margin:6px 0 0">Your code: <strong class="mono" id="shareCodeTxt">—</strong> · <button class="btn" id="shareNewCodeBtn" style="min-height:36px;padding:4px 12px">New code</button></p><label class="check"><input type="checkbox" id="shareAutoChk" checked><span><strong>Auto-share my flights</strong><br><span class="muted">Sharing starts when you press REC and stops when you land. Ground sharing (no flight) works too — just tap Share above.</span></span></label></div>
+    <div class="card"><h3>Follow a pilot</h3><p>Paste a pilot's live-track link or code and watch them on the map — live position, altitude, speed and heading, updated as they fly. Read-only: nothing is sent from your device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="followCodeIn" placeholder="Paste link or code…" style="flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 14px"><button class="btn primary" id="followGoBtn">Follow</button></div><p class="muted">How it works: positions travel through a public message relay under the pilot's code — the code is the only key, so a link should only go to people the pilot wants watching. When the pilot stops sharing, the follow page says so; if their signal goes quiet, it says that too — it never fakes a live position.</p></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>Fly-in board &amp; shared launch sites</h3><div class="grid g3">
     <div style="background:var(--card2);border-radius:14px;padding:14px"><strong>Plan a sunrise meetup</strong><p>Use the Golden Window Ranker on the Can I Fly tab for your field, then share the Skybound link + day with your group — everyone sees the same live ranker for their own location check.</p><button class="btn" onclick="go('home')">Open Ranker</button></div>
@@ -736,7 +753,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   </div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.9-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v8.0-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -747,8 +764,28 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <button data-view="live" onclick="go('live')">👥 Live</button>
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
+
+<!-- ===== FOLLOW VIEW (v2 live tracking — what the share link opens) ===== -->
+<div id="followView" hidden>
+  <div class="fw-head">
+    <div style="min-width:0;flex:1">
+      <div class="disp" style="font-size:19px;font-weight:800">🪂 Following live track</div>
+      <div class="muted" style="font-size:12px">Code <span class="mono" id="fwCodeTxt">—</span> · read-only — nothing is sent from your device</div>
+    </div>
+    <span id="fwState" class="fw-pill st-wait">WAITING</span>
+    <button class="btn" id="fwClose" style="flex:none;min-height:44px">✕ Close</button>
+  </div>
+  <div id="fwMap"></div>
+  <p id="fwMsg" style="margin:10px 12px 0">Waiting for the pilot's first position…</p>
+  <div class="fw-stats">
+    <div class="fw-stat"><span>ALTITUDE</span><b id="fwAlt">—</b></div>
+    <div class="fw-stat"><span>GROUND SPEED</span><b id="fwSpd">—</b></div>
+    <div class="fw-stat"><span>HEADING</span><b id="fwHdg">—</b></div>
+    <div class="fw-stat"><span>UPDATED</span><b id="fwAge">—</b></div>
+  </div>
+</div>
 <script>
-var BUILD="v7.9-pwa · 2026-12-17";
+var BUILD="v8.0-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1141,7 +1178,8 @@ function initLocation(){
  var _sl=SB_STORE.get('loc',null); if(_sl&&_sl.lat!=null&&_sl.lon!=null)loc={name:_sl.name||loc.name,lat:_sl.lat,lon:_sl.lon};
  setLocation(loc.name,loc.lat,loc.lon,false);
  var _h=(location.hash||'').replace('#',''); if(['map','brief','fly','live','hangar'].indexOf(_h)>=0)go(_h);
- if(navigator.geolocation){
+ var _followMode=false; try{_followMode=!!new URLSearchParams(location.search).get('follow')}catch(e){}
+ if(navigator.geolocation&&!_followMode){
    navigator.geolocation.getCurrentPosition(async function(pos){
      var la=pos.coords.latitude, lo=pos.coords.longitude; var nm='Near me ('+la.toFixed(3)+', '+lo.toFixed(3)+')';
      try{ var rev=await nomFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+la+'&lon='+lo+'&zoom=10'); if(rev&&rev.display_name) nm=rev.display_name.split(',').slice(0,3).join(','); }catch(e){}
@@ -1798,6 +1836,7 @@ function startFlight(){
  if(!R.realGps){R.distMi=0;R.bearing=0;FLY.lastPos=[loc.lat,loc.lon]}
  $('flyPre').hidden=true; $('flyDebrief').hidden=true; $('flyHH').hidden=true; R.headHome=false; $('flyCockpit').hidden=false;
  flying=true;
+ if(typeof ltAutoStart==='function')ltAutoStart(); // v2: auto-share this flight if the pilot left Auto-share on
  $('gpsState').textContent=R.realGps?'GPS · REAL DEVICE':(R.gps?'GPS · DEMO':'GPS · NO DATA');
  $('gpsState').style.color=R.gps||R.realGps?'#2ee06f':'#ff5252';
  enterCockpitFS(); ensureFlyMap(); applyFlyOrient();
@@ -1846,6 +1885,7 @@ function downsampleTrack(pts){
 function stopFlight(){
  if(!flying)return;
  flying=false; clearInterval(flyTimer); exitCockpitFS(); clearFlyRotation();
+ if(typeof ltFlightStopped==='function')ltFlightStopped(); // v2: a flight-linked share ends at landing
  var p=acProfile(); var burned=Math.max(0,R.startFuel-(R.fuelRem!=null?R.fuelRem:R.startFuel));
  var entry={where:'Flight at '+loc.name,site:loc.name,when:new Date().toLocaleString(),dateISO:new Date().toISOString(),dur:fmtDur(secs),durSec:secs,distMi:Math.round(FLY.distMi*10)/10,maxAltFt:Math.round(FLY.maxAltFt),topSpd:Math.round(FLY.topSpdMph),mode:R.realGps?'Real GPS':'Demo',ac:($('hgName').value||'').trim(),fuelBurned:Math.round(burned*100)/100};
  var savedTrack=downsampleTrack(flyTrack); if(savedTrack)entry.track=savedTrack; // stored WITH the flight so the Hangar viewer can map/replay it later
@@ -1908,9 +1948,141 @@ function exportGPX(){
 }
 $('gpxBtn').addEventListener('click',exportGPX);
 $('dbGpx').addEventListener('click',exportGPX);
-function copyCode(){var i=$('liveLink'); i.select(); try{navigator.clipboard.writeText(i.value)}catch(e){} $('copyMsg').textContent='Code copied — family can enter it once the v2 relay is on; today, share the Skybound link itself for live weather at their location.'}
+function copyCode(){var i=$('liveLink'); i.select(); try{navigator.clipboard.writeText(i.value)}catch(e){} $('copyMsg').textContent='Link copied — send it to family. It opens your live track while sharing is on; no app or sign-in needed.'}
+// ---------- Live tracking v2 (v8.0): real relay over a public MQTT broker (WSS) ----------
+// Transport proof (2026-12-17, before building on it): broker.emqx.io:8084/mqtt verified
+// end-to-end from a browser — connect, retained publish, second-client retained delivery,
+// retained clear all passed. test.mosquitto.org:8081 WSS did not complete a connection.
+var LT_BROKER='wss://broker.emqx.io:8084/mqtt';
+var LT={client:null,on:false,code:null,auto:true,timer:null,pubCount:0,lastPayload:null,lastPubAt:0,flightLinked:false,connState:'off'};
+try{LT.code=SB_STORE.get('liveCode',null);LT.auto=SB_STORE.get('liveAuto',true)!==false}catch(e){}
+function ltGenCode(){var chars='abcdefghjkmnpqrstuvwxyz23456789',c='',arr=new Uint32Array(16),i;if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(arr);else for(i=0;i<16;i++)arr[i]=Math.floor(Math.random()*4294967296);for(i=0;i<16;i++)c+=chars[arr[i]%chars.length];return c}
+function ltEnsureCode(){if(!LT.code||!/^[a-z0-9]{12,}$/i.test(LT.code)){LT.code=ltGenCode();SB_STORE.set('liveCode',LT.code)}return LT.code}
+function ltTopic(){return 'skybound/live/'+LT.code}
+function ltLink(){return 'https://retrorix.github.io/skybound/?follow='+LT.code}
+function ltCurrentPos(){
+ if(typeof flying!=='undefined'&&flying&&typeof flyTrack!=='undefined'&&flyTrack.length){var p=flyTrack[flyTrack.length-1];return {lat:p.lat,lon:p.lon,altFt:(FLY.altFt!=null?Math.round(FLY.altFt):null),spdMph:(R.gs!=null?Math.round(R.gs):null),hdg:(R.heading!=null?Math.round(R.heading):null)}}
+ if(typeof FLY!=='undefined'&&FLY.lastPos)return {lat:FLY.lastPos[0],lon:FLY.lastPos[1],altFt:(FLY.altFt!=null?Math.round(FLY.altFt):null),spdMph:(R.gs!=null?Math.round(R.gs):null),hdg:(R.heading!=null?Math.round(R.heading):null)};
+ return null;
+}
+function ltSetUi(){
+ var pill=$('shareState'),st=$('shareStatus'); if(!pill||!st)return;
+ $('shareStartBtn').hidden=LT.on; $('shareStopBtn').hidden=!LT.on;
+ $('liveLink').value=ltLink(); $('shareCodeTxt').textContent=LT.code;
+ if(!LT.on){pill.className='fw-pill st-off';pill.textContent='SHARING OFF';st.textContent='Sharing is off. Turn it on here, or leave Auto-share on and it starts with your next flight.'}
+ else if(LT.connState==='live'){pill.className='fw-pill st-live';pill.textContent='● SHARING LIVE';st.textContent='Live — your position publishes every ~5 s while a GPS fix exists'+(LT.lastPubAt?(' · last sent '+Math.max(0,Math.round((Date.now()-LT.lastPubAt)/1000))+'s ago'):' · waiting for a first GPS fix')+'. Anyone with your link can watch.'}
+ else if(LT.connState==='connecting'){pill.className='fw-pill st-wait';pill.textContent='CONNECTING…';st.textContent='Connecting to the live relay…'}
+ else {pill.className='fw-pill st-stale';pill.textContent='RELAY UNREACHABLE';st.textContent='The relay connection dropped — retrying automatically. Viewers see your last position marked stale, never a fake live one.'}
+}
+function ltPublishPos(){
+ if(!LT.client||!LT.on)return;
+ var pos=ltCurrentPos(); if(!pos)return;
+ var pl={lat:+pos.lat.toFixed(5),lon:+pos.lon.toFixed(5),altFt:pos.altFt,spdMph:pos.spdMph,hdg:pos.hdg,ts:Date.now()};
+ try{LT.client.publish(ltTopic(),JSON.stringify(pl),{retain:true,qos:0});LT.pubCount++;LT.lastPayload=pl;LT.lastPubAt=Date.now()}catch(e){}
+}
+function ltStart(fromFlight){
+ ltEnsureCode();
+ if(LT.on){LT.flightLinked=LT.flightLinked||!!fromFlight;return}
+ if(typeof mqtt==='undefined'){$('shareStatus').textContent='The live relay library failed to load — check your connection and reopen the app.';showToast('Live relay unavailable — library failed to load.');return}
+ LT.on=true; LT.flightLinked=!!fromFlight; LT.connState='connecting'; ltSetUi();
+ var will=JSON.stringify({ended:true,ts:Date.now()});
+ LT.client=mqtt.connect(LT_BROKER,{clientId:'sb-'+LT.code+'-'+Math.random().toString(36).slice(2,8),reconnectPeriod:4000,connectTimeout:15000,keepalive:240,will:{topic:ltTopic(),payload:will,retain:true,qos:0}});
+ LT.client.on('connect',function(){LT.connState='live';ltPublishPos();ltSetUi()});
+ LT.client.on('reconnect',function(){LT.connState='connecting';ltSetUi()});
+ LT.client.on('offline',function(){if(LT.on){LT.connState='down';ltSetUi()}});
+ LT.client.on('error',function(){if(LT.on&&LT.connState!=='live'){LT.connState='down';ltSetUi()}});
+ LT.timer=setInterval(function(){ltPublishPos();ltSetUi()},5000);
+ showToast(fromFlight?'Live track sharing on — family can follow this flight.':'Live track sharing on.');
+}
+function ltStop(silent){
+ if(!LT.on)return;
+ LT.on=false; LT.flightLinked=false; LT.connState='off';
+ if(LT.timer){clearInterval(LT.timer);LT.timer=null}
+ var c=LT.client; LT.client=null;
+ if(c){try{c.publish(ltTopic(),JSON.stringify({ended:true,ts:Date.now()}),{retain:true,qos:0},function(){try{c.end(true)}catch(e){}})}catch(e){try{c.end(true)}catch(e2){}} setTimeout(function(){try{c.end(true)}catch(e){}},1500)}
+ ltSetUi(); if(!silent)showToast('Live track sharing stopped.');
+}
+function ltAutoStart(){if(LT.auto&&!LT.on)ltStart(true)}
+function ltFlightStopped(){if(LT.on&&LT.flightLinked)ltStop(true)}
+$('shareStartBtn').addEventListener('click',function(){ltStart(false)});
+$('shareStopBtn').addEventListener('click',function(){ltStop(false)});
+$('shareNewCodeBtn').addEventListener('click',function(){var was=LT.on;if(was)ltStop(true);LT.code=ltGenCode();SB_STORE.set('liveCode',LT.code);ltSetUi();$('copyMsg').textContent='New code made — your old link no longer points at you. Share the new link.';if(was)ltStart(false)});
+$('shareAutoChk').addEventListener('change',function(e){LT.auto=e.target.checked;SB_STORE.set('liveAuto',LT.auto)});
+(function(){ltEnsureCode();$('shareAutoChk').checked=LT.auto;ltSetUi()})();
+// ---------- Follow view (viewer side of v2 live tracking) ----------
+var FW={client:null,code:null,map:null,mk:null,line:null,pts:[],lastRx:0,lastTs:0,state:'boot',ageTimer:null,open:false};
+function fwSetState(state,msg){
+ FW.state=state; var pill=$('fwState'); if(!pill)return;
+ var map={live:['st-live','● LIVE'],stale:['st-stale','SIGNAL QUIET'],ended:['st-ended','ENDED'],waiting:['st-wait','WAITING'],error:['st-ended','RELAY ERROR']};
+ var m=map[state]||map.waiting; pill.className='fw-pill '+m[0]; pill.textContent=m[1];
+ if(msg)$('fwMsg').textContent=msg;
+}
+function fwEnsureMap(lat,lon){
+ if(!window.L)return;
+ if(!FW.map){
+   FW.map=L.map('fwMap',{zoomControl:false,attributionControl:true}).setView([lat,lon],14);
+   darkTiles().addTo(FW.map);
+   FW.line=L.polyline([],{color:'#ffd21f',weight:5,lineCap:'round'}).addTo(FW.map);
+   FW.mk=L.circleMarker([lat,lon],{radius:9,color:'#0a1424',weight:3,fillColor:'#39c2ff',fillOpacity:1}).addTo(FW.map);
+ }
+ setTimeout(function(){if(FW.map)FW.map.invalidateSize()},60);
+}
+function fwOnPayload(buf){
+ var txt=(buf==null?'':buf.toString()); if(!txt)return; // empty payload = retained cleared; nothing to show
+ var m; try{m=JSON.parse(txt)}catch(e){return}
+ if(m.ended){fwSetState('ended','The pilot stopped sharing — this track has ended. The map holds their last position.');return}
+ if(typeof m.lat!=='number'||typeof m.lon!=='number')return;
+ FW.lastRx=Date.now(); FW.lastTs=m.ts||FW.lastRx;
+ fwEnsureMap(m.lat,m.lon);
+ if(FW.mk)FW.mk.setLatLng([m.lat,m.lon]);
+ FW.pts.push([m.lat,m.lon]); if(FW.pts.length>2000)FW.pts.shift();
+ if(FW.line)FW.line.setLatLngs(FW.pts);
+ if(FW.map)FW.map.panTo([m.lat,m.lon],{animate:true});
+ $('fwAlt').textContent=m.altFt!=null?Math.round(m.altFt).toLocaleString()+' ft':'—';
+ $('fwSpd').textContent=m.spdMph!=null?Math.round(m.spdMph)+' mph':'—';
+ $('fwHdg').textContent=m.hdg!=null?String(Math.round(m.hdg)).padStart(3,'0')+'°':'—';
+ fwSetState('live','Live — the pilot is sharing. The trail builds as they fly.');
+}
+function fwAgeTick(){
+ if(!FW.open)return;
+ if(!FW.lastRx){$('fwAge').textContent='—';return}
+ var age=Math.max(0,Math.round((Date.now()-FW.lastRx)/1000));
+ $('fwAge').textContent=age+'s ago';
+ if((FW.state==='live'&&age>60)||FW.state==='stale'){
+   if(FW.state==='live')fwSetState('stale','Signal quiet — last seen '+age+'s ago. Holding the pilot\u2019s last position; it is NOT live right now.');
+   else $('fwMsg').textContent='Signal quiet — last seen '+age+'s ago. Holding the pilot\u2019s last position; it is NOT live right now.';
+ }
+}
+function openFollow(code){
+ code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(!/^[a-z0-9]{8,32}$/.test(code)){showToast('That follow code does not look right.');return}
+ FW.code=code; FW.open=true; FW.pts=[]; FW.lastRx=0; FW.state='boot';
+ $('fwCodeTxt').textContent=code;
+ $('followView').hidden=false; document.body.style.overflow='hidden';
+ fwSetState('waiting','Waiting for the pilot\u2019s first position — if they are sharing, they will appear here within seconds.');
+ $('fwAlt').textContent='—'; $('fwSpd').textContent='—'; $('fwHdg').textContent='—'; $('fwAge').textContent='—';
+ if(FW.ageTimer)clearInterval(FW.ageTimer);
+ FW.ageTimer=setInterval(fwAgeTick,1000);
+ if(FW.map)setTimeout(function(){FW.map.invalidateSize()},80);
+ if(typeof mqtt==='undefined'){fwSetState('error','The live relay library failed to load — check your connection and reload.');return}
+ if(FW.client){try{FW.client.end(true)}catch(e){} FW.client=null}
+ FW.client=mqtt.connect(LT_BROKER,{clientId:'sb-view-'+code+'-'+Math.random().toString(36).slice(2,8),reconnectPeriod:4000,connectTimeout:15000});
+ FW.client.on('connect',function(){FW.client.subscribe('skybound/live/'+code,function(err){if(err)fwSetState('error','Could not subscribe to that code on the relay.')})});
+ FW.client.on('message',function(t,payload){fwOnPayload(payload)});
+ FW.client.on('error',function(){if(FW.state!=='live'&&FW.state!=='ended')fwSetState('error','Relay connection error — retrying automatically.')});
+}
+function closeFollow(){
+ FW.open=false; $('followView').hidden=true; document.body.style.overflow='';
+ if(FW.ageTimer){clearInterval(FW.ageTimer);FW.ageTimer=null}
+ if(FW.client){try{FW.client.end(true)}catch(e){} FW.client=null}
+ try{if(new URLSearchParams(location.search).get('follow'))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+}
+$('fwClose').addEventListener('click',closeFollow);
+$('followGoBtn').addEventListener('click',function(){
+ var v=$('followCodeIn').value.trim(); if(!v)return;
+ var mm=v.match(/follow=([a-z0-9]+)/i); openFollow(mm?mm[1]:v);
+});
 function showSOS(){ $('sosMsg').textContent='SOS: this page cannot send alerts — no alert was sent. In an emergency call 911 and share your location from your phone.'; showToast('SOS — no alert sent from this page.') }
-$('liveLink').value='SB-'+Math.random().toString(36).slice(2,6).toUpperCase();
 // Real device GPS
 var gpsWatch=null,homeLL=null;
 function brgTo(a,b,c,d){var y=Math.sin((d-b)*D2R)*Math.cos(c*D2R);var x=Math.cos(a*D2R)*Math.sin(c*D2R)-Math.sin(a*D2R)*Math.cos(c*D2R)*Math.cos((d-b)*D2R);return (Math.atan2(y,x)/D2R+360)%360}
@@ -2105,6 +2277,7 @@ function renderFlyChecks(){
 
 // ---------- Init ----------
 syncProfileTxt(); syncMaint(); updateRTH(); initLocation();
+(function(){var f=null;try{f=new URLSearchParams(location.search).get('follow')}catch(e){} if(f&&typeof openFollow==='function')openFollow(f)})();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
