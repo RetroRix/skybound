@@ -1,0 +1,962 @@
+<!doctype html>
+<!-- SKYBOUND PWA v6.0 - hosted build 2026-12-16 -->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<meta name="theme-color" content="#0a0f1a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Skybound"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<title>Skybound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#0a0f1a;--bg2:#0f172a;--card:#131e33;--card2:#18263f;--line:#233656;--text:#eef2ff;--muted:#9db0d1;--dim:#6b82a6;--green:#22c55e;--green-bg:#052e16;--amber:#f59e0b;--amber-bg:#451a03;--red:#ef4444;--red-bg:#450a0a;--sky:#38bdf8;--accent:#facc15;--radius:18px}
+@media(prefers-color-scheme:light){:root{--bg:#e8eef7;--bg2:#fff;--card:#fff;--card2:#f1f5fb;--line:#d6deee;--text:#0f1a2e;--muted:#4a5f83;--dim:#7a8fb3;--green-bg:#dcfce7;--amber-bg:#fef3c7;--red-bg:#fee2e2}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+a{color:var(--sky)}button,select,input{font:inherit;min-height:44px}
+.mono{font-family:"IBM Plex Mono",monospace}.disp{font-family:Archivo,sans-serif;letter-spacing:-.02em}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topin{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px}.logo-mark{width:42px;height:42px;background:#facc15;color:#111;border-radius:12px;display:grid;place-items:center;font-size:22px}
+.logo small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.search{flex:1;min-width:260px}.searchrow{display:flex;gap:8px;flex-wrap:wrap}
+.search input[type=text]{flex:1 1 200px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 14px;min-width:0}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--accent);color:#111;border-color:var(--accent)}.btn.green{background:var(--green);color:#fff;border-color:var(--green)}.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+#searchResults{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden;display:none}
+#searchResults button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:12px 14px;cursor:pointer;min-height:48px}
+#searchResults button:last-child{border-bottom:0}
+.favs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.fav{font-size:12px;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;min-height:36px;font-weight:700}
+.livebar{max-width:1180px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block}.live-dot.stale{background:var(--amber)}.live-dot.err{background:var(--red)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.hero{border-radius:24px;padding:22px;position:relative;overflow:hidden;border:1px solid var(--line);min-height:340px}
+.hero.go{background:linear-gradient(135deg,#052e16,#14532d 55%,#0f172a)}.hero.caution{background:linear-gradient(135deg,#451a03,#713f12 55%,#0f172a)}.hero.nogo{background:linear-gradient(135deg,#450a0a,#7f1d1d 55%,#0f172a)}.hero.loading{background:var(--card2)}
+@media(prefers-color-scheme:light){.hero.go{background:linear-gradient(135deg,#bbf7d0,#dcfce7)}.hero.caution{background:linear-gradient(135deg,#fde68a,#fef3c7)}.hero.nogo{background:linear-gradient(135deg,#fecaca,#fee2e2)}}
+.hero h1{font-size:clamp(40px,7vw,76px);line-height:.92;margin:6px 0 8px}.hero p{max-width:640px;color:#e2e8f0;line-height:1.6}@media(prefers-color-scheme:light){.hero p{color:#334155}}
+.pill{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;flex-wrap:wrap}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}@media(max-width:520px){.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-height:120px}
+.card h3{margin:0 0 6px;font-size:17px}.card p,.muted{color:var(--muted);line-height:1.6;font-size:14px}
+.factor{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.factor:last-child{border:0}
+.badge{font-size:11px;font-weight:800;letter-spacing:.05em;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.b-go{background:var(--green-bg);color:var(--green)}.b-warn{background:var(--amber-bg);color:var(--amber)}.b-no{background:var(--red-bg);color:var(--red)}
+.view{display:none}.view.active{display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 13px;font-weight:700;cursor:pointer;font-size:13px}.chip.on{background:var(--text);color:var(--bg)}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:30;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;display:flex;gap:2px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:96vw;flex-wrap:wrap;justify-content:center}
+.nav button{border:0;background:transparent;color:var(--muted);padding:10px 10px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap;cursor:pointer;min-height:44px}.nav button.on{background:var(--accent);color:#111}
+#toast{display:none;max-width:1180px;margin:0 auto 12px;padding:11px 16px;background:#111827;color:#fff;border:1px solid #334155;border-radius:12px;font-size:14px;line-height:1.5}
+@media(max-width:700px){.logo{font-size:18px}.logo small{display:none}.logo-mark{width:34px;height:34px;font-size:18px;border-radius:10px}.nav{left:0;right:0;transform:none;bottom:0;max-width:100vw;border-radius:18px 18px 0 0;flex-wrap:nowrap;justify-content:space-between;padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.nav button{padding:8px 5px;font-size:11px}body{padding-bottom:76px}}
+.kpi{font-size:34px;font-weight:900;line-height:1}.kpi small{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.mapbox{position:relative;border-radius:20px;overflow:hidden;background:#0b2a4a;border:1px solid var(--line)}
+.map-overlay{position:absolute;left:12px;top:12px;right:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;pointer-events:none;z-index:800}.map-overlay span{background:rgba(2,6,23,.85);color:#fff;padding:8px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.progress{height:9px;background:var(--card2);border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green)}
+.cockpit{background:#020617;color:#fff;border-radius:24px;padding:18px;border:1px solid #1e293b}
+.instr{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:16px;text-align:center}.instr b{font-size:40px;display:block;line-height:1}.instr span{color:#94a3b8;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.rec{width:92px;height:92px;border-radius:50%;background:#ef4444;color:#fff;border:6px solid #7f1d1d;font-weight:900;font-size:18px;cursor:pointer}
+.check{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}.check input{width:22px;height:22px;accent-color:var(--green)}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#111}
+.footer{color:var(--dim);font-size:12px;line-height:1.6;padding:20px 0 10px}
+details{background:var(--card2);border-radius:12px;padding:12px 14px;margin-top:10px}summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.rth{background:#0b1526;border:2px solid var(--green);border-radius:20px;padding:18px;margin-top:14px}.rth.tight{border-color:var(--amber)}.rth.notenough{border-color:var(--red);box-shadow:0 0 0 4px rgba(239,68,68,.18)}.rth.nodata{border-color:#475569}
+.rth h3{color:#fff;margin:0}.rth .lbl{color:#94a3b8;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}.rth .big{color:#fff;font-weight:900;line-height:1}
+.rth input,.rth select{background:#0f172a;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;min-height:44px}
+.fuelbar{position:relative;height:22px;background:#1e293b;border-radius:999px;overflow:hidden;margin:8px 0}.fuelbar i{display:block;height:100%;background:var(--green);transition:width .5s}.fuelbar.tight i{background:var(--amber)}.fuelbar.notenough i{background:var(--red)}
+.fuelneedmark{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 6px #000}
+.pnr{display:none;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:12px;padding:12px 14px;margin-top:12px;font-weight:700;line-height:1.5}.pnr.show{display:block}
+.cockpit.headhome .dimmer{opacity:.18;filter:saturate(.4);pointer-events:none}.cockpit.headhome .rth .hh-grow{font-size:52px!important}
+.scen{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:12px;min-height:40px}
+.statusline{font-size:12px;color:var(--muted);margin-top:6px}.statusline button{min-height:36px;padding:6px 10px}
+.pinrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pinrow input{width:110px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 10px}
+.locbtn{flex:1 1 180px;min-width:0;text-align:left;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#locPanel{max-width:1180px;margin:0 auto;padding:2px 16px 12px}
+#placeSearch{flex:1 1 200px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 14px;min-width:0}
+#leafMap{height:380px;width:100%;background:#0b2a4a}
+.warrow{color:#7dd3fc;font-size:22px;line-height:1;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.wlbl{color:#fff;font-size:11px;font-weight:800;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9);margin-top:1px}
+.leaflet-div-icon{background:transparent;border:0}
+@media(max-width:700px){#leafMap{height:300px}}
+
+/* ===== Skybound PWA v6 - compact header, true-fullscreen cockpit & map ===== */
+body.cockpit-fs .top,body.cockpit-fs .nav{display:none!important}
+body.cockpit-fs{padding-bottom:0!important}
+body.cockpit-fs main.wrap{padding:0;max-width:none}
+body.cockpit-fs #view-fly>h2,body.cockpit-fs #view-fly>p{display:none!important}
+body.cockpit-fs #cockpitBox{border-radius:0;border:0;min-height:100dvh}
+.mapbox.fs{position:fixed;inset:0;z-index:80;border-radius:0}
+.mapbox.fs #leafMap{height:100%!important}
+.mapbox:fullscreen{border-radius:0;background:#0b2a4a}
+.mapbox:fullscreen #leafMap{height:100%!important}
+@media(max-width:700px){
+ .topin{flex-wrap:nowrap;padding:6px 10px;gap:6px}
+ .logo{font-size:15px;gap:6px}
+ .logo-mark{width:32px;height:32px;font-size:17px;border-radius:9px}
+ .locbtn{flex:1 1 auto;min-height:40px;padding:8px 10px;font-size:13px}
+ #refreshBtn{min-height:40px;padding:8px 10px}
+ .livebar{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;padding:0 10px 6px;font-size:11px;gap:6px}
+ .livebar #locCoords,.livebar #buildVer{display:none}
+ .hero{min-height:0;padding:16px}
+ #view-fly>h2{font-size:21px;margin:0 0 2px}
+ #view-fly>p{display:none}
+ .cockpit{padding:12px}
+ .instr{padding:12px 8px}
+ .instr b{font-size:32px}
+ #view-fly .g3{grid-template-columns:repeat(3,1fr)}
+ #view-fly .g3 .instr{padding:10px 5px}
+ #view-fly .g3 .instr b{font-size:18px!important}
+ .rec{width:84px;height:84px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="topin">
+  <div class="logo"><div class="logo-mark">🪂</div><div>SKYBOUND<small>Live • Worldwide • No sign-in</small></div></div>
+  <button class="btn locbtn" id="locBtn" aria-haspopup="true" title="Change location">📍 <span id="locBtnName">El Paso, Texas</span> ▾</button>
+  <button class="btn" id="refreshBtn" title="Refresh all live feeds" aria-label="Refresh live data">↻</button>
+</div>
+<div class="livebar"><span class="live-dot" id="liveDot"></span><span id="fetchStatus">Live: starting…</span><span>·</span><span id="locCoords">—</span><span id="gpsNote" style="color:var(--amber);font-weight:700"></span><span style="margin-left:auto" class="mono" id="buildVer">Skybound PWA</span></div>
+<div id="locPanel" hidden>
+    <div class="searchrow">
+      <input type="text" id="placeSearch" placeholder="Search any place worldwide — city, airport, field…" aria-label="Search any place worldwide">
+      <button class="btn primary" id="searchBtn">Search</button>
+      <button class="btn" id="gpsBtn">⌖ Near me</button>
+    </div>
+    <div id="searchResults" role="listbox"></div>
+    <div class="favs" id="favRow" aria-label="Saved favorites"></div>
+    <div class="pinrow">
+      <input type="number" step="0.0001" id="pinLat" placeholder="Lat e.g. 35.0844" aria-label="Pin latitude">
+      <input type="number" step="0.0001" id="pinLon" placeholder="Lon e.g. -106.6504" aria-label="Pin longitude">
+      <button class="btn" id="pinBtn" style="min-height:40px;padding:8px 12px">📍 Drop pin</button>
+      <button class="btn" id="saveFavBtn" style="min-height:40px;padding:8px 12px">☆ Save this place</button>
+      <span class="muted" style="align-self:center;font-size:12px">Favorites are saved on this device — they survive closing the app. Tip: tap the weather map to drop a pin.</span>
+    </div>
+</div>
+</header>
+
+<main class="wrap">
+<div id="toast" role="status"></div>
+<section id="view-home" class="view active">
+  <div class="hero loading" id="hero">
+    <span class="pill" id="heroPill">● LIVE AT OPEN — FETCHING…</span>
+    <h1 class="disp" id="verdictTitle">Checking<br>the sky…</h1>
+    <p id="verdictWhy">Fetching live Open-Meteo forecast, pressure-level winds aloft and sunrise/sunset for this exact location. Each feed loads independently — if one fails, only that card shows a retry note.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn primary" onclick="go('fly')">▶ Start Fly Mode</button>
+      <button class="btn" onclick="go('brief')">Full Brief →</button>
+      <button class="btn" onclick="go('map')">Open Weather Map →</button>
+    </div>
+    <div class="grid g4" style="margin-top:18px">
+      <div class="card" style="background:rgba(255,255,255,.08)"><div class="kpi" id="kWind">—</div><p>Surface wind · Gust <span id="kGust">—</span></p></div>
+      <div class="card" style="background:rgba(255,255,255,.08)"><div class="kpi" id="kSpread">—</div><p>Gust spread — deal-breaker if 5+</p></div>
+      <div class="card" style="background:rgba(255,255,255,.08)"><div class="kpi" id="kAloft">—</div><p>Winds aloft · Return-home check</p></div>
+      <div class="card" style="background:rgba(255,255,255,.08)"><div class="kpi" id="kDA">—</div><p>Density altitude · <span id="kTemp">—</span></p></div>
+    </div>
+  </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px">
+    <label for="profileSel" style="font-weight:800">Pilot profile — your limits</label>
+    <select id="profileSel" aria-label="Pilot profile" style="background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 12px;font-weight:700">
+    <option value="student">Student Pilot · 8 / 12 mph</option>
+    <option value="exp" selected>Experienced Pilot · 12 / 18 mph</option>
+    <option value="trike">Trike / PPC · 15 / 22 mph</option>
+    <option value="rc">RC / Drone · 18 / 25 mph</option>
+    </select>
+    <span class="muted" style="font-size:12px">Saved on this device — the verdict and every limit below use this profile.</span>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Why this verdict? Every factor vs. your limits</h3><p>Live numbers vs. the profile you picked above.</p><div id="factors"><p class="muted">Loading live factors…</p></div></div>
+    <div class="card"><h3>Winds aloft — will you get home?</h3><p>Pressure-level winds from Open-Meteo at this hour. At 27 mph cruise, headwind aloft decides the flight.</p><div id="aloftRows"><p class="muted">Loading winds aloft…</p></div><div style="background:var(--card2);border-radius:12px;padding:12px;margin-top:12px"><strong>↩ Return-home math:</strong> <span id="homeMath">—</span></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>Golden Window Ranker — next 7 days (live)</h3><p>Each day is scored on its actual sunrise and sunset windows (±2 h) from the live hourly forecast — wind, gusts and precip chance inside those windows, not the day’s worst numbers.</p></div><span class="badge b-go">LIVE · ANYWHERE</span></div>
+  <div style="overflow:hidden"><table style="table-layout:fixed"><thead><tr><th>Day</th><th>Sunrise</th><th>Sunset</th><th>Best window · wind/gust</th><th>Pick</th></tr></thead><tbody id="weekRows"><tr><td colspan="5" class="muted">Loading 7-day live forecast…</td></tr></tbody></table></div></div>
+
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>🌅 Today’s light (live)</h3><p class="mono" id="sunTimes" style="color:var(--text);font-size:15px">Loading sunrise / sunset…</p></div>
+    <div class="card"><h3>🌡️ Thermals &amp; bumpiness (live)</h3><p><strong id="thermalTxt">Loading…</strong><br><span id="thermalDetail">CAPE and cloud cover from the live hourly forecast.</span></p></div>
+    <div class="card" id="alertCard"><h3>⚠ Aviation alerts (live)</h3><p id="alertTxt">Checking NWS alerts for this point…</p><p class="muted" id="alertNote">US only via api.weather.gov — outside the US this card hides its NWS part and points you to your national service.</p></div>
+  </div>
+</section>
+
+<section id="view-map" class="view">
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Weather Map — the Windy brain, low altitude</h2><p class="muted">Real map, surface to 3,000 ft. Wind arrows show direction and speed from the live forecast grid for the selected hour and altitude; Radar and Satellite are live RainViewer layers. Tap the map to drop a pin on that exact spot.</p>
+  <div class="chips" id="layerChips">
+    <button class="chip on" data-layer="Wind">🌬 Wind</button><button class="chip" data-layer="Radar">🌧 Radar</button><button class="chip" data-layer="Satellite">🛰 Satellite</button>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn" id="fsBtnMap" onclick="toggleMapFS()">⛶ Full-screen map</button></div>
+  <div class="mapbox"><div id="leafMap"></div><div class="map-overlay"><span id="mapLoc">—</span><span id="mapLayerLabel">WIND · SURFACE · LIVE</span><span>↑ N · Launch ★ · Tap = pin</span></div></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Time — next 48 hours (live hourly)</h3><input type="range" min="0" max="48" value="0" id="timeSlider"><p class="mono" id="timeLabel">Live hour +0h</p><h3 style="margin-top:18px">Altitude</h3><input type="range" min="0" max="3000" step="500" value="0" id="altSlider"><p class="mono" id="altLabel">Surface</p></div>
+    <div class="card"><h3>Meteogram — this exact spot (live)</h3><p>Wind, gust, temp &amp; cloud for the next 24h at your pin, from the live hourly feed.</p><svg id="metroSvg" viewBox="0 0 520 140" style="width:100%"></svg><p id="metroTxt" class="muted">Loading…</p><p><strong>Verdict for this pin (live):</strong> <span id="metroVerdict"><span class="badge b-warn">LOADING</span></span></p></div>
+  </div>
+</section>
+
+<section id="view-brief" class="view">
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Brief — full depth, readable</h2><p class="muted">Decoded first, raw underneath. Live sources: AviationWeather.gov (station lookup by bounding box, then METAR/TAF by station), NWS, Open-Meteo. Each feed retries once and fails alone.</p>
+  <div class="grid g2">
+    <div class="card"><h3>METAR — nearest station (live)</h3><p class="mono" id="metarRaw" style="background:var(--card2);padding:12px;border-radius:10px;color:var(--text);min-height:56px">Finding nearest station…</p><div id="metarDecoded"></div><p class="statusline" id="metarStatus">Loading… <button class="btn" onclick="loadMetarTaf(true)">Retry METAR/TAF</button></p></div>
+    <div class="card"><h3>TAF — nearest TAF station (live)</h3><p id="tafTxt">Loading live TAF…</p><details><summary>Show raw TAF</summary><p class="mono" id="tafRaw">—</p></details><p class="statusline" id="tafStatus"></p>
+    <h3 style="margin-top:16px">Density altitude &amp; performance (live)</h3><p id="daTxt">Computing from live temperature, pressure and field elevation…</p></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Airspace &amp; nearest station</h3><p id="airspaceTxt">Station lookup runs with the METAR feed. Always check the current sectional / chart and TFR list for this field before flight.</p></div>
+    <div class="card"><h3>NOTAMs / TFRs / SIGMETs</h3><p>This feed has no CORS-open live source that works reliably from a static page, so Skybound does not invent it. Check before every flight: <a href="https://aviationweather.gov/" target="_blank" rel="noopener">aviationweather.gov</a> · <a href="https://notams.aim.faa.gov/notamSearch/" target="_blank" rel="noopener">FAA NOTAM Search</a> · <a href="https://tfr.faa.gov/" target="_blank" rel="noopener">FAA TFR list</a> (US).</p><p id="briefAlertTxt" class="muted">NWS alerts load on the Can I Fly tab.</p></div>
+    <div class="card"><h3>Preflight checklist</h3><div id="checklist"></div><p class="muted">Ticks are saved on this device — still check each item on the actual aircraft, every flight.</p></div>
+  </div>
+</section>
+<section id="view-fly" class="view">
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Fly — cockpit, glove-friendly</h2><p class="muted">Huge numbers, high contrast for sun. Tick “Real device GPS” and hit REC — Return-to-Home then runs on your phone’s actual GPS. Demo REC (without real GPS) simulates a flight so you can rehearse the panel on the ground. Missing GPS/wind shows — , never a fake zero.</p>
+  <div class="cockpit" id="cockpitBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px"><span class="mono" id="flyClock">⏺ READY</span><span class="mono" id="homeStatus">HOME: NOT SET — PINS AT TAKEOFF</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="recBtnTop" style="min-height:48px;padding:10px 18px;font-weight:900" onclick="document.getElementById('recBtn').click()">● REC</button><button class="btn" id="fsBtnFly" style="min-height:48px" onclick="toggleFlyFS()">⛶ Full screen</button></span></div>
+    <div class="grid g4 dimmer" style="margin-top:14px">
+      <div class="instr"><span>GPS Altitude</span><b id="insAlt">—</b><span>ft MSL</span></div>
+      <div class="instr"><span>AGL (est.)</span><b id="insAgl">—</b><span>ft</span></div>
+      <div class="instr"><span>Ground Speed</span><b id="insSpd">—</b><span>mph</span></div>
+      <div class="instr"><span>Vario / Climb</span><b id="insVario">—</b><span>ft/min</span></div>
+    </div>
+    
+<div class="grid g3 dimmer" style="margin-top:12px">
+      <div class="instr"><span>Return Home</span><b id="insHome" style="font-size:28px">—</b><span id="insHomeSub">Start REC to calculate</span></div>
+      <div class="instr"><span>Wind Aloft (live)</span><b id="insWind" style="font-size:28px">—</b><span>From live forecast</span></div>
+      <div class="instr"><span>Flight Time</span><b id="insTime" style="font-size:28px">00:00</b><span>Auto takeoff detection on</span></div>
+    </div>
+    
+<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px 14px;margin-top:12px">
+      <label style="color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:.05em">FUEL AT TAKEOFF (GAL)<br><input type="number" id="fuelStart" value="4.0" step="0.1" min="0" max="4.5" style="background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;width:110px;margin-top:4px"></label>
+      <label style="color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:.05em">RESERVE ON LANDING<br><select id="reserveSel" style="background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;margin-top:4px"><option value="15">15 min</option><option value="30" selected>30 min (default)</option><option value="45">45 min</option><option value="60">60 min</option></select></label>
+      <p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.5;flex:1;min-width:200px">Aircraft profile (Hangar): <strong style="color:#fff" id="acProfileTxt">—</strong><br><span id="flyWindTxt">Live wind aloft for fuel math loads with the weather feed.</span></p>
+      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="realGpsToggle"><span><strong>Real device GPS</strong><br><span style="color:#94a3b8;font-size:12px">Use this device’s GPS for altitude, speed, heading &amp; Return-to-Home (home pins at REC — first fix after takeoff)</span></span></label>
+      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="gpsToggle" checked><span><strong>GPS + wind data (demo)</strong><br><span style="color:#94a3b8;font-size:12px">Demo toggle — turn off to see the no-data state</span></span></label>
+    </div>
+
+    <div class="rth nodata" id="rthPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 class="disp" style="font-size:24px">🏠 RETURN TO HOME — CAN I GET BACK?</h3>
+        <span class="badge" id="rthStateBadge" style="background:#334155;color:#e2e8f0;font-size:13px;padding:8px 12px">STANDBY — HOME PINS AT TAKEOFF</span>
+      </div>
+      <div class="grid g3" style="margin-top:14px;align-items:start">
+        <div style="text-align:center">
+          <svg viewBox="0 0 200 200" style="width:190px;max-width:70vw" role="img" aria-label="Compass arrow to home">
+            <circle cx="100" cy="100" r="94" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <text x="100" y="24" fill="#facc15" font-size="15" font-weight="800" text-anchor="middle">N</text>
+            <text x="182" y="105" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">E</text>
+            <text x="100" y="190" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">S</text>
+            <text x="18" y="105" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">W</text>
+            <g id="rthHdgG"><line x1="100" y1="100" x2="100" y2="18" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4"/><polygon points="100,12 105,26 95,26" fill="#38bdf8"/></g>
+            <g id="rthArrowG"><polygon points="100,30 118,112 100,94 82,112" fill="#facc15" stroke="#854d0e" stroke-width="1.5"/></g>
+            <circle cx="100" cy="100" r="7" fill="#fff"/>
+          </svg>
+          <div class="lbl">Bearing to home</div><div class="big hh-grow" id="rthBearing" style="font-size:40px">—</div>
+          <div style="color:#cbd5e1;font-size:13px" id="rthHdgTxt">Your heading: — · Arrow = home, dashed = your nose</div>
+          <div class="lbl" style="margin-top:8px">Distance to home</div><div class="big hh-grow" id="rthDist" style="font-size:40px">—</div>
+        </div>
+        <div>
+          <div class="lbl">Time home — wind-corrected (the honest number)</div>
+          <div class="big hh-grow" id="rthTimeWind" style="font-size:48px;color:#facc15">—</div>
+          <p style="color:#cbd5e1;font-size:13px;line-height:1.6;margin:6px 0" id="rthHeadwind">Cruise minus headwind on the home bearing = your real speed home.</p>
+          <div class="lbl" style="margin-top:10px">Time home — at current ground speed</div>
+          <div class="big" id="rthTimeGS" style="font-size:28px">—</div>
+          <p style="color:#94a3b8;font-size:12px;line-height:1.5;margin:4px 0">Flattering if you’re running downwind — don’t plan on it.</p>
+          <div class="lbl" style="margin-top:10px">ETA home vs sunset / legal light</div>
+          <div style="color:#fff;font-weight:700;line-height:1.6" id="rthETA">—</div>
+          <div style="color:#cbd5e1;font-size:13px" id="rthLight">—</div>
+          <div class="lbl" style="margin-top:10px">Turn-home deadline</div>
+          <div style="color:#fff;font-weight:700" id="rthTurn">—</div>
+        </div>
+        <div>
+          <div class="lbl">Fuel remaining</div>
+          <div class="big hh-grow" id="rthFuelRem" style="font-size:40px">—</div>
+          <div class="fuelbar" id="rthFuelBarWrap"><i id="rthFuelBar" style="width:0%"></i><span class="fuelneedmark" id="rthFuelMark" style="left:50%"></span></div>
+          <div style="color:#94a3b8;font-size:12px">White tick = fuel needed to get home <em>plus</em> your reserve. Bar must stay right of the tick.</div>
+          <div style="color:#cbd5e1;line-height:1.7;margin-top:10px;font-size:14px">
+            Fuel needed to get home: <strong style="color:#fff" id="rthFuelNeed">—</strong><br>
+            Your reserve (<span id="rthReserveTxt">30</span> min): <strong style="color:#fff" id="rthReserveGal">—</strong><br>
+            Endurance remaining: <strong style="color:#fff" id="rthEndurance">—</strong>
+          </div>
+          <div id="rthFuelVerdict" style="margin-top:10px;font-weight:900;font-size:22px;color:#94a3b8">—</div>
+          <p style="color:#94a3b8;font-size:12px;line-height:1.5" id="rthFuelWhy">Enter fuel at preflight, then launch — the verdict updates every second.</p>
+        </div>
+      </div>
+      <div style="margin-top:16px;background:#020617;border:1px solid #1e293b;border-radius:14px;padding:10px">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="lbl">Make-it-home ring — how far you can be and still return with reserve</span><span style="color:#facc15;font-weight:800;font-size:13px" id="ringLabel">Ring: —</span></div>
+        <svg id="rthRingSvg" viewBox="0 0 320 200" style="width:100%;height:200px" role="img" aria-label="Range ring map centred on home">
+          <circle id="ringCircle" cx="160" cy="100" r="60" fill="rgba(34,197,94,.10)" stroke="#22c55e" stroke-width="2" stroke-dasharray="7 5"/>
+          <circle cx="160" cy="100" r="6" fill="#facc15"/>
+          <text x="160" y="88" fill="#facc15" font-size="11" font-weight="800" text-anchor="middle">★ HOME</text>
+          <g id="acDotG"><circle id="acDot" cx="160" cy="100" r="7" fill="#38bdf8" stroke="#fff" stroke-width="2"/><text id="acDotTxt" x="160" y="122" fill="#7dd3fc" font-size="11" font-weight="800" text-anchor="middle">YOU</text></g>
+          <text id="ringStateTxt" x="160" y="192" fill="#94a3b8" font-size="11" text-anchor="middle">Start REC or pick a preview — the ring draws from live fuel + wind</text>
+        </svg>
+        <div class="pnr" id="pnrBanner" style="display:none">⛔ PAST THE POINT OF NO RETURN — with your reserve intact. Head home <em>now</em> on the arrow, or pick a safe field below and land out. Do not fly further out.</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+        <button class="btn primary" id="headHomeBtn" style="font-size:17px;padding:14px 22px" onclick="toggleHeadHome()">🏠 HEAD HOME — ENLARGE</button>
+        <button class="btn" onclick="repinHome()">⌖ Re-pin Home here</button>
+        <span style="color:#94a3b8;font-size:12px">Ground previews:</span>
+        <button class="scen" onclick="previewRTH('near')">Near · plenty</button>
+        <button class="scen" onclick="previewRTH('tight')">Far · tight</button>
+        <button class="scen" onclick="previewRTH('pnr')">Point of no return</button>
+        <button class="scen" onclick="clearPreview()">Clear preview</button>
+      </div>
+    </div>
+
+    <div class="dimmer" style="display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap"><button class="rec" id="recBtn">REC</button><div><p style="margin:0;color:#cbd5e1;max-width:420px;line-height:1.6" id="recMsg"><strong style="color:#fff">One tap records everything:</strong> track, altitude, vario, wind estimate, logbook entry on landing. Home auto-pins at takeoff.</p><button class="btn red" style="margin-top:10px" onclick="showSOS()">SOS — Share My Location</button><p id="sosMsg" style="color:#fca5a5;margin-top:8px"></p></div></div>
+    <canvas id="trackCanvas" class="dimmer" width="1000" height="180" style="width:100%;height:180px;background:#020617;border:1px solid #1e293b;border-radius:14px;margin-top:16px"></canvas>
+  </div>
+</section>
+
+<section id="view-live" class="view">
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Live / Friends — hybrid sharing</h2><p class="muted">Shareable by link, no account wall. Family follows by code in v1; full friend-to-friend live relay is the v2 bolt-on — this screen is ready for it and does not pretend the relay is live today.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Your live track code</h3><p>Family enters this code in the app to follow your track, altitude &amp; ETA home — it expires when you land. The code is generated on this device for this session.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="liveLink" readonly value="" style="flex:1;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:10px 14px"><button class="btn primary" onclick="copyCode()">Copy code</button></div><p id="copyMsg" class="muted"></p><label class="check"><input type="checkbox" checked><span><strong>Live tracking on for next flight</strong><br><span class="muted">Also show me on the group map when I’m flying (relay arrives in v2)</span></span></label></div>
+    <div class="card"><h3>How sharing works in this build</h3><p><strong>Today:</strong> anyone with the Skybound link opens it to <em>their</em> location with live weather — no sign-in. Your track code above is the handoff family uses once the v2 relay is switched on.</p><p><strong>Designed-in:</strong> friends on the map, group fly-in board, and shared launch sites plug into the same location + flight state this build already keeps — no rebuild needed.</p><p class="muted">No fake “friends flying now” list is shown — when the relay is off, this card says so.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Fly-in board &amp; shared launch sites</h3><div class="grid g3">
+    <div style="background:var(--card2);border-radius:14px;padding:14px"><strong>Plan a sunrise meetup</strong><p>Use the Golden Window Ranker on the Can I Fly tab for your field, then share the Skybound link + day with your group — everyone sees the same live ranker for their own location check.</p><button class="btn" onclick="go('home')">Open Ranker</button></div>
+    <div style="background:var(--card2);border-radius:14px;padding:14px"><strong>Your home field is a favourite</strong><p>Search it, drop a pin, or use GPS — then save it from the 📍 location panel up top. Friends in other states save theirs the same way.</p><button class="btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">Set my field ↑</button></div>
+    <div style="background:var(--card2);border-radius:14px;padding:14px"><strong>Add a shared site (v2)</strong><p>Shared sites arrive with the relay. Until then, a dropped pin + coordinates in the header is the shareable version of any field.</p><button class="btn" onclick="go('map')">Open Map</button></div>
+  </div></div>
+</section>
+
+<section id="view-hangar" class="view">
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Debrief / Hangar</h2><p class="muted">The aircraft profile below is real — it drives the Fly cockpit’s fuel math live. Maintenance counters start at zero: set them to your aircraft’s actual hours. Logbook, aircraft profile and maintenance counters are saved on this device.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Logbook — saved on this device</h3><div class="kpi" id="logTotal">0 <small>flights logged</small></div><p id="logDetail">Flights you record with REC are saved on this device and appear here. Export the last track as GPX from the Fly tab after landing.</p><button class="btn" id="gpxBtn">Export last track GPX</button></div>
+    <div class="card"><h3>Engine — maintenance counters</h3><p class="muted">Starter values — edit them to your real hours and the bars and due notes update instantly.</p><label><strong>Plug &amp; air filter — hrs since service (of 25)</strong><br><input type="number" id="mtPlug" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtPlugBar" style="width:0%"></i></div><p class="muted" id="mtPlugTxt">0 / 25 hrs</p><label><strong>Belt, reeds &amp; carb — hrs since service (of 100)</strong><br><input type="number" id="mtBelt" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtBeltBar" style="width:0%"></i></div><p class="muted" id="mtBeltTxt">0 / 100 hrs</p></div>
+    <div class="card"><h3>Wing &amp; reserve</h3><p class="muted">Starter values — edit them to your real dates and the bars and due notes update instantly.</p><label><strong>Wing inspection — months since check (of 12)</strong><br><input type="number" id="mtWing" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtWingBar" style="width:0%"></i></div><p class="muted" id="mtWingTxt">0 / 12 months</p><label><strong>Reserve repack — months since repack (of 6)</strong><br><input type="number" id="mtReserve" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtReserveBar" style="width:0%"></i></div><p class="muted" id="mtReserveTxt">0 / 6 months</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>✈ Aircraft profile — feeds Return-to-Home in Fly</h3>
+    <label><strong>Aircraft / engine name</strong><br><input type="text" id="hgName" placeholder="e.g. Moster 185" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
+    <div class="grid g4" style="margin-top:12px">
+      <label><strong>Tank size (gal)</strong><br><input type="number" id="hgTank" value="4.5" step="0.1" min="0.5" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
+      <label><strong>Burn rate (gal / hr)</strong><br><input type="number" id="hgBurn" value="1.1" step="0.1" min="0.2" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
+      <label><strong>Cruise airspeed (mph)</strong><br><input type="number" id="hgCruise" value="27" step="1" min="10" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
+      <label><strong>Default reserve (min)</strong><br><select id="hgReserve" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"><option value="15">15</option><option value="30" selected>30</option><option value="45">45</option><option value="60">60</option></select></label>
+    </div>
+    <p class="muted" style="margin-bottom:0">Edit the profile and the ENOUGH / TIGHT verdict, range ring and point-of-no-return in Fly all recalculate.</p>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
+</section>
+
+<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v5.0 · 2026-12-16 · Live-at-open</span></p>
+</main>
+
+<nav class="nav" aria-label="Main">
+  <button class="on" data-view="home" onclick="go('home')">✓ Can I Fly?</button>
+  <button data-view="map" onclick="go('map')">🗺 Map</button>
+  <button data-view="brief" onclick="go('brief')">📋 Brief</button>
+  <button data-view="fly" onclick="go('fly')">🪂 Fly</button>
+  <button data-view="live" onclick="go('live')">👥 Live</button>
+  <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
+</nav>
+<script>
+var BUILD="v6.0-pwa · 2026-12-16";
+document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
+document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
+var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
+var userFavs=SB_STORE.get('favs',[]); if(!Array.isArray(userFavs))userFavs=[]; // starts EMPTY for a new device — each person saves their own places, persisted on-device
+var LIMITS={student:{wind:8,gust:12,spread:4,label:"Student Pilot"},exp:{wind:12,gust:18,spread:6,label:"Experienced Pilot"},trike:{wind:15,gust:22,spread:8,label:"Trike / PPC"},rc:{wind:18,gust:25,spread:10,label:"RC / Drone"}};
+var loc={name:"El Paso, Texas",lat:31.8077,lon:-106.3776};
+var liveWx=null; // parsed Open-Meteo
+var lastGood={}; // key -> {wx, metar, taf, alerts, time}
+function persistLastGood(){try{localStorage.setItem('sb_lastgood',JSON.stringify(lastGood))}catch(e){}}
+(function(){try{var v=JSON.parse(localStorage.getItem('sb_lastgood')||'null');if(v){Object.keys(v).forEach(function(k){if(v[k]&&v[k].time)v[k].time=new Date(v[k].time);lastGood[k]=v[k]})}}catch(e){}})();
+var fetchTimes={};
+var D2R=Math.PI/180;
+function $(id){return document.getElementById(id)}
+function showToast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3200)}
+function go(v){var lp=$('locPanel');if(lp)lp.hidden=true;document.querySelectorAll('.view').forEach(function(e){e.classList.remove('active')});$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.dataset.view===v)});window.scrollTo({top:0,behavior:'smooth'});try{history.replaceState(null,'','#'+v)}catch(e){}if(v==='fly'&&typeof lockWake==='function')lockWake();if(v!=='fly'&&typeof flying!=='undefined'&&!flying&&typeof unlockWake==='function')unlockWake();if(v==='map'){ensureMap();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},80)}}
+function cacheKey(suffix){return loc.lat.toFixed(2)+","+loc.lon.toFixed(2)+":"+suffix}
+function setLiveStatus(state,msg){$('liveDot').className='live-dot'+(state==='stale'?' stale':state==='err'?' err':'');$('fetchStatus').textContent=msg}
+async function fetchRetry(url,opts,timeoutMs){
+ timeoutMs=timeoutMs||12000; opts=opts||{};
+ for(var attempt=0;attempt<2;attempt++){
+   var ctrl=new AbortController(); var to=setTimeout(function(){ctrl.abort()},timeoutMs);
+   try{ var r=await fetch(url,Object.assign({},opts,{signal:ctrl.signal})); clearTimeout(to); if(!r.ok) throw new Error("HTTP "+r.status); return r; }
+   catch(e){ clearTimeout(to); if(attempt===1) throw e; await new Promise(function(res){setTimeout(res,900)}); }
+ }
+}
+function fmtTime(d){return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}
+function fmtDayLabel(iso){try{var d=new Date(iso+"T12:00:00");return d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}catch(e){return iso}}
+function fmtClock(iso){ // iso like 2026-..T07:12 -> local clock label as given (location-local from API)
+ if(!iso) return "—"; var p=iso.split('T')[1]||""; var hh=parseInt(p.slice(0,2),10), mm=p.slice(3,5); var ap=hh>=12?'PM':'AM'; var h12=hh%12; if(h12===0)h12=12; return h12+":"+mm+" "+ap;
+}
+function isoToMin(iso){if(!iso) return null; var p=iso.split('T')[1]||"00:00"; return parseInt(p.slice(0,2),10)*60+parseInt(p.slice(3,5),10)}
+function cardinal(deg){if(deg==null||isNaN(deg))return"—";var c=["N","NE","E","SE","S","SW","W","NW"];return c[Math.round(deg/45)%8]}
+function wmoLabel(c){if(c==null||isNaN(c))return"—";if(c===0)return"Clear";if(c<=2)return"Mainly clear";if(c===3)return"Overcast";if(c===45||c===48)return"Fog";if(c>=51&&c<=55)return"Drizzle";if(c===56||c===57)return"Freezing drizzle";if(c>=61&&c<=65)return"Rain";if(c===66||c===67)return"Freezing rain";if(c>=71&&c<=77)return"Snow";if(c>=80&&c<=82)return"Rain showers";if(c===85||c===86)return"Snow showers";if(c>=95)return"Thunderstorm";return"Code "+c}
+function precipActive(code){return code!=null&&((code>=51&&code<=67)||(code>=71&&code<=77)||(code>=80&&code<=82)||code>=95)}
+function fmtMin(m){if(m==null||!isFinite(m))return"—";if(m<60)return Math.round(m)+" min";return Math.floor(m/60)+"h "+String(Math.round(m%60)).padStart(2,"0")+"m"}
+
+// ---------- Favourites (start empty; saved by the user, persisted on-device) ----------
+function renderFavs(){
+ var row=$('favRow');
+ if(!userFavs.length){row.innerHTML='<span class="muted" style="font-size:12px">No favorites yet — search or drop a pin, then ☆ Save this place.</span>';return}
+ row.innerHTML=userFavs.map(function(f,i){return '<span class="fav" style="display:inline-flex;align-items:center;gap:2px"><button data-favgo="'+i+'" style="background:transparent;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;min-height:30px;padding:2px 4px">★ '+escapeHtml(f.name.split(',')[0])+'</button><button data-favx="'+i+'" aria-label="Remove favorite" style="background:transparent;border:0;color:inherit;cursor:pointer;min-height:30px;padding:2px 6px;font-size:15px">×</button></span>'}).join('');
+ row.querySelectorAll('[data-favgo]').forEach(function(b){b.addEventListener('click',function(){var f=userFavs[parseInt(b.dataset.favgo,10)];setLocation(f.name,f.lat,f.lon,true);$('locPanel').hidden=true})});
+ row.querySelectorAll('[data-favx]').forEach(function(b){b.addEventListener('click',function(){userFavs.splice(parseInt(b.dataset.favx,10),1);SB_STORE.set('favs',userFavs);renderFavs()})});
+}
+renderFavs();
+$('locBtn').addEventListener('click',function(){var p=$('locPanel');p.hidden=!p.hidden});
+$('saveFavBtn').addEventListener('click',function(){
+ if(userFavs.some(function(f){return Math.abs(f.lat-loc.lat)<0.001&&Math.abs(f.lon-loc.lon)<0.001})){showToast('That place is already in your favorites.');return}
+ userFavs.push({name:loc.name,lat:loc.lat,lon:loc.lon}); SB_STORE.set('favs',userFavs); renderFavs(); showToast('Saved to favorites: '+loc.name);
+});
+function setLocation(name,lat,lon,load){
+ loc={name:name,lat:lat,lon:lon}; SB_STORE.set('loc',{name:name,lat:lat,lon:lon});
+ $('gpsNote').textContent='';
+ $('locBtnName').textContent=name;
+ $('locCoords').textContent=lat.toFixed(4)+", "+lon.toFixed(4)+" · "+name;
+ $('pinLat').value=lat.toFixed(4); $('pinLon').value=lon.toFixed(4);
+ $('mapLoc').textContent=name.toUpperCase();
+ if(typeof leafMap!=='undefined'&&leafMap){leafMap.setView([lat,lon],9); if(launchMk)launchMk.setLatLng([lat,lon]); loadGrid();}
+ if(load) loadAllLive(false);
+}
+
+// ---------- Place search (Nominatim, serialized ~1 req/s, deduped) ----------
+var lastNom=0, nomQueue=Promise.resolve(), seenQueries={};
+function nomFetch(url){
+ var run=function(){return (async function(){
+   var wait=Math.max(0,1100-(Date.now()-lastNom)); if(wait>0) await new Promise(function(r){setTimeout(r,wait)});
+   lastNom=Date.now();
+   var r=await fetchRetry(url,{headers:{'Accept':'application/json'}},12000); return await r.json();
+ })()};
+ var p=nomQueue.then(run,run); nomQueue=p.catch(function(){return null}); return p;
+}
+async function searchPlaces(){
+ var q=$('placeSearch').value.trim(); if(!q){showToast('Type a place to search — any city, airport or field worldwide.');return}
+ if(seenQueries[q] && Date.now()-seenQueries[q].t<30000){ renderSearchResults(seenQueries[q].data); return }
+ $('searchBtn').textContent='Searching…';
+ try{
+   var data=await nomFetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&q='+encodeURIComponent(q));
+   var dedup={}, out=[]; (data||[]).forEach(function(d){if(!dedup[d.place_id]){dedup[d.place_id]=1;out.push(d)}});
+   seenQueries[q]={t:Date.now(),data:out}; renderSearchResults(out);
+   if(!out.length) showToast('No results for “'+q+'” — try city + state/country, or drop a pin by lat/lon.');
+ }catch(e){ showToast('Place search failed ('+e.message+') — check connection and try again, or drop a pin.'); $('searchResults').style.display='none'; }
+ $('searchBtn').textContent='Search';
+}
+function renderSearchResults(list){
+ var box=$('searchResults'); if(!list||!list.length){box.style.display='none';return}
+ box.innerHTML=list.map(function(d,i){return '<button data-sr="'+i+'"><strong>'+escapeHtml((d.display_name||'').split(',').slice(0,2).join(','))+'</strong><br><span style="color:var(--muted);font-size:12px">'+escapeHtml(d.display_name||'')+' · '+parseFloat(d.lat).toFixed(3)+', '+parseFloat(d.lon).toFixed(3)+'</span></button>'}).join('');
+ box.style.display='block';
+ box.querySelectorAll('[data-sr]').forEach(function(b){b.addEventListener('click',function(){var d=list[parseInt(b.dataset.sr,10)];box.style.display='none';$('locPanel').hidden=true;var nm=(d.display_name||'Searched place').split(',').slice(0,2).join(',');setLocation(nm,parseFloat(d.lat),parseFloat(d.lon),true);showToast('Location set: '+nm+' — loading live weather, METAR and alerts for this exact spot.')})});
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+$('searchBtn').addEventListener('click',searchPlaces);
+$('placeSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchPlaces()}});
+$('pinBtn').addEventListener('click',function(){var la=parseFloat($('pinLat').value),lo=parseFloat($('pinLon').value);if(isNaN(la)||isNaN(lo)||la<-90||la>90||lo<-180||lo>180){showToast('Enter a valid pin: latitude -90…90, longitude -180…180.');return}setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true);showToast('Pin set — loading live data for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
+$('refreshBtn').addEventListener('click',function(){loadAllLive(true);showToast('Refreshing all live feeds for '+loc.name+'…')});
+$('profileSel').addEventListener('change',function(){SB_STORE.set('profile',this.value);if(liveWx)renderVerdict()});
+var _sbProf=SB_STORE.get('profile',null); if(_sbProf&&LIMITS[_sbProf])$('profileSel').value=_sbProf;
+
+// ---------- Open-Meteo live ----------
+async function loadOpenMeteo(force){
+ var key=cacheKey('om');
+ try{
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+loc.lat+'&longitude='+loc.lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,dew_point_2m,visibility,cloud_cover,cloud_cover_low,cape,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max&timezone=auto&forecast_days=16&wind_speed_unit=mph&temperature_unit=fahrenheit';
+  var r=await fetchRetry(url,{},14000); var j=await r.json();
+  var wx=parseOpenMeteo(j); liveWx=wx; lastGood[key]={wx:wx,time:new Date()}; persistLastGood(); fetchTimes.om=new Date();
+  setLiveStatus('ok','Live fetched '+fmtTime(fetchTimes.om)+' · Open-Meteo + AviationWeather + NWS (each feed independent)');
+  renderVerdict(); renderWeek(); renderMeteogram(); syncFlightLoc(); updateArrows();
+  return wx;
+ }catch(e){
+  var cached=lastGood[key];
+  if(cached){ liveWx=cached.wx; setLiveStatus('stale','Live fetch failed ('+e.message+') — showing last-good for this location from '+fmtTime(cached.time)+' (stale)'); renderVerdict(); renderWeek(); renderMeteogram(); }
+  else{ setLiveStatus('err','Live weather fetch failed: '+e.message+' — tap ↻ Refresh live to retry. Other feeds still load independently.'); $('verdictWhy').textContent='Live Open-Meteo fetch failed for this location. No baked or invented values are shown in its place — tap Refresh to retry, or pick another location.'; $('factors').innerHTML='<p class="muted">Weather feed unavailable — no values to score. <button class="btn" onclick="loadAllLive(true)">Retry live weather</button></p>'; failWeatherCards(e.message); }
+  return null;
+ }
+}
+function failWeatherCards(msg){
+ var note='Live forecast feed failed ('+escapeHtml(msg)+'). No values are shown for this card. <button class="btn" onclick="loadAllLive(true)">Retry live weather</button>';
+ $('aloftRows').innerHTML='<p class="muted">'+note+'</p>'; $('homeMath').textContent='— (needs the live winds-aloft feed)';
+ $('weekRows').innerHTML='<tr><td colspan="5" class="muted">7-day ranker unavailable — '+note+'</td></tr>';
+ $('sunTimes').innerHTML='Sunrise / sunset unavailable — the live forecast feed failed. <button class="btn" onclick="loadAllLive(true)">Retry</button>';
+ $('thermalTxt').textContent='Unavailable — live feed failed'; $('thermalDetail').innerHTML=note;
+ $('metroTxt').innerHTML=note; $('metroVerdict').innerHTML='<span class="badge b-no">FEED FAILED</span>';
+ $('metroSvg').innerHTML='<text x="8" y="70" fill="currentColor" font-size="13">Meteogram unavailable — live feed failed. Retry above.</text>';
+ $('daTxt').innerHTML='Density altitude needs live temperature, pressure and elevation — '+note;
+ $('flyWindTxt').textContent='Live wind aloft unavailable — forecast feed failed. Return-to-Home shows — for wind-corrected time home until the feed recovers — never a made-up zero.';
+ $('heroPill').textContent='● LIVE FETCH FAILED — NO DATA SHOWN FOR FORECAST CARDS';
+}
+function parseOpenMeteo(j){
+ var cur=j.current||{}; var hr=j.hourly||{}; var dy=j.daily||{};
+ var idx=0; if(hr.time&&cur.time){ var ci=hr.time.indexOf(cur.time.slice(0,13)+":00"); if(ci<0){ // nearest hour
+   var best=1e18; hr.time.forEach(function(t,i){var d=Math.abs(new Date(t)-new Date(cur.time)); if(d<best){best=d;idx=i}}); } else idx=ci; }
+ function hv(name){return (hr[name]&&hr[name][idx]!=null)?hr[name][idx]:null}
+ var visM=hv('visibility'); var visMi=visM!=null?visM/1609.34:null;
+ var dew=hv('dew_point_2m'); var tdSpread=(cur.temperature_2m!=null&&dew!=null)?Math.round(cur.temperature_2m-dew):null;
+ var ccLow=hv('cloud_cover_low'); var cc=hv('cloud_cover');
+ var cloudBase=null; // LCL estimate from the live temp/dewpoint spread (~228 ft per °F), only when cloud is actually present
+ if(tdSpread!=null&&(cc==null||cc>=20)) cloudBase=Math.round(tdSpread*228);
+ var aloft=[[500,hv('wind_speed_975hPa'),hv('wind_direction_975hPa')],[1000,hv('wind_speed_950hPa'),hv('wind_direction_950hPa')],[2000,hv('wind_speed_900hPa'),hv('wind_direction_900hPa')],[3000,hv('wind_speed_850hPa'),hv('wind_direction_850hPa')]];
+ var elevFt=j.elevation!=null?Math.round(j.elevation*3.28084):0;
+ var tempF=cur.temperature_2m; var pressHpa=cur.pressure_msl;
+ var daFt=null; if(tempF!=null&&pressHpa!=null){ var altInHg=pressHpa*0.02953; var pa=elevFt+(29.92-altInHg)*1000; var tempC=(tempF-32)*5/9; var isa=15-2*(pa/1000); daFt=Math.round(pa+120*(tempC-isa)); }
+ return {wind:cur.wind_speed_10m,gust:cur.wind_gusts_10m,windDir:cur.wind_direction_10m,tempF:tempF,dewF:dew,tdSpread:tdSpread,visMi:visMi,cloudBase:cloudBase,cape:hv('cape'),cc:cc,wcode:cur.weather_code,precipProb:hv('precipitation_probability'),pressHpa:pressHpa,elevFt:elevFt,daFt:daFt,aloft:aloft,hourly:hr,hourIdx:idx,currentTime:cur.time,timezone:j.timezone,daily:dy,sunrise:dy.sunrise?dy.sunrise[0]:null,sunset:dy.sunset?dy.sunset[0]:null};
+}
+function verdictFor(wx,lim){
+ var fails=0,warns=0;
+ if(wx.wind==null||wx.gust==null) return {cls:'caution',label:'CAUTION — Incomplete live data'};
+ if(wx.wind>lim.wind||wx.gust>lim.gust||(wx.gust-wx.wind)>lim.spread) fails++;
+ if(precipActive(wx.wcode)) fails++;
+ else if(wx.precipProb!=null&&wx.precipProb>=60) fails++;
+ else if(wx.precipProb!=null&&wx.precipProb>=30) warns++;
+ if(wx.aloft&&wx.aloft[2]&&wx.aloft[2][1]!=null&&wx.aloft[2][1]>24) warns++;
+ if(wx.tdSpread!=null&&wx.tdSpread<3) fails++;
+ if(wx.cloudBase!=null&&wx.cloudBase<1500) warns++;
+ if(wx.visMi!=null&&wx.visMi<3) fails++;
+ if(fails>0) return {cls:'nogo',label:'NO-GO — Not today'};
+ if(warns>0||(wx.gust-wx.wind)>=lim.spread-1) return {cls:'caution',label:'CAUTION — Pick your window'};
+ return {cls:'go',label:'GO — Fly the golden window'};
+}
+function renderVerdict(){
+ if(!liveWx) return; var wx=liveWx, lim=LIMITS[$('profileSel').value], v=verdictFor(wx,lim);
+ var hero=$('hero'); hero.className='hero '+v.cls;
+ $('heroPill').innerHTML='● LIVE — FETCHED '+(fetchTimes.om?fmtTime(fetchTimes.om):'—')+' · OPEN-METEO — '+escapeHtml(loc.name)+' · '+escapeHtml(wx.timezone||'');
+ $('verdictTitle').innerHTML=v.label.replace(' — ',' —<br>');
+ var why={go:"Live conditions are inside "+lim.label+" limits: calm surface wind, tight gust spread, manageable winds aloft. Best air is usually the first 90 minutes after sunrise.",caution:"Live conditions are flyable for "+lim.label+" only in a window — watch the gust spread and winds aloft below. Go early or at sunset, keep it short, stay close to home.",nogo:"Live conditions are outside "+lim.label+" limits right now. Check the factor list and the 7-day ranker for the next good window — do not substitute hope for the numbers."};
+ $('verdictWhy').textContent=why[v.cls];
+ $('kWind').innerHTML=(wx.wind!=null?Math.round(wx.wind):'—')+' <small>mph</small>'; $('kGust').textContent=wx.gust!=null?Math.round(wx.gust)+' mph':'—';
+ $('kSpread').innerHTML=(wx.wind!=null&&wx.gust!=null?Math.round(wx.gust-wx.wind):'—')+' <small>mph spread</small>';
+ $('kAloft').innerHTML=(wx.aloft[1][1]!=null?Math.round(wx.aloft[1][1]):'—')+' <small>mph @ 1k ft</small>';
+ $('kDA').innerHTML=(wx.daFt!=null?wx.daFt.toLocaleString():'—')+' <small>ft</small>'; $('kTemp').textContent=wx.tempF!=null?Math.round(wx.tempF)+'°F':'—';
+ $('sunTimes').innerHTML='Sunrise '+fmtClock(wx.sunrise)+' · Sunset '+fmtClock(wx.sunset)+'<br>Golden: '+fmtClock(wx.sunrise)+'– +90 min · Sunset −90 min – '+fmtClock(wx.sunset)+'<br><span style="font-size:12px">Timezone: '+escapeHtml(wx.timezone||'local')+' · Elevation '+wx.elevFt.toLocaleString()+' ft</span>';
+ // thermals
+ var cape=wx.cape; $('thermalTxt').textContent=cape==null?'CAPE not in this hour of the live feed':(cape<100?'Calm and stable — CAPE '+Math.round(cape)+' J/kg (live)':cape<800?'Light thermal activity — CAPE '+Math.round(cape)+' J/kg (live)':'Active thermals likely — CAPE '+Math.round(cape)+' J/kg (live)');
+ $('thermalDetail').textContent='Cloud cover '+(wx.cc!=null?Math.round(wx.cc)+'%':'—')+' · Temp/dewpoint spread '+(wx.tdSpread!=null?wx.tdSpread+'°F':'—')+' · Visibility '+(wx.visMi!=null?wx.visMi.toFixed(1)+' mi':'—')+' — all from the live hourly forecast for this hour.';
+ // factors
+ var pNow=precipActive(wx.wcode);
+ var rows=[
+  ["Surface wind",wx.wind!=null?Math.round(wx.wind)+" mph":"—","Limit "+lim.wind+" mph",wx.wind!=null&&wx.wind<=lim.wind],
+  ["Gusts",wx.gust!=null?Math.round(wx.gust)+" mph":"—","Limit "+lim.gust+" mph",wx.gust!=null&&wx.gust<=lim.gust],
+  ["Gust spread",(wx.wind!=null&&wx.gust!=null)?Math.round(wx.gust-wx.wind)+" mph":"—","Limit "+lim.spread+" mph — 5+ is the deal-breaker",(wx.wind!=null&&wx.gust!=null)&&(wx.gust-wx.wind)<=lim.spread],
+  ["Precipitation",pNow?wmoLabel(wx.wcode)+" now":(wx.precipProb!=null?Math.round(wx.precipProb)+"% chance · "+wmoLabel(wx.wcode):wmoLabel(wx.wcode)),"Any precip = no-go · 30%+ chance = caution",pNow?'no':(wx.precipProb!=null&&wx.precipProb>=30?'warn':true)],
+  ["Visibility",wx.visMi!=null?wx.visMi.toFixed(1)+" mi":"—","Limit 3 mi",wx.visMi!=null&&wx.visMi>=3],
+  ["Cloud base (LCL est. from live temp/dewpoint)",wx.cloudBase==null?"No significant cloud":wx.cloudBase.toLocaleString()+" ft AGL","Stay 500 ft below · estimate, not a ceilometer",wx.cloudBase==null?true:(wx.cloudBase>=2000?true:'warn')],
+  ["Temp / dewpoint spread",wx.tdSpread!=null?wx.tdSpread+"°F":"—","<3° = fog risk",wx.tdSpread!=null&&wx.tdSpread>=3]
+ ];
+ $('factors').innerHTML=rows.map(function(r){var st=r[3];var bc=st==='warn'?'b-warn':(st==='no'||st===false)?'b-no':'b-go';var bt=st==='warn'?'⚠ WATCH':(st==='no'||st===false)?'✕ OVER':'✓ PASS';return '<div class="factor"><span><strong>'+r[0]+'</strong><br><span class="muted">'+r[2]+'</span></span><span style="text-align:right"><strong class="mono">'+r[1]+'</strong><br><span class="badge '+bc+'">'+bt+'</span></span></div>'}).join('');
+ $('aloftRows').innerHTML=wx.aloft.map(function(a){var spd=a[1];var pct=spd!=null?Math.min(100,spd*3.2):0;return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>'+a[0].toLocaleString()+' ft AGL · '+(a[2]!=null?cardinal(a[2])+' '+Math.round(a[2])+'°':'—')+'</span><strong class="mono">'+(spd!=null?Math.round(spd)+' mph':'—')+'</strong></div><div class="progress"><i style="width:'+pct+'%;background:'+(spd>22?'var(--red)':spd>15?'var(--amber)':'var(--green)')+'"></i></div></div>'}).join('');
+ var w1=wx.aloft[1][1], cruise=acProfile().cruise;
+ if(w1==null){ $('homeMath').textContent='Winds aloft are not in the live feed for this hour — return-home math unavailable, do not guess it.'; }
+ else { $('homeMath').textContent='At '+cruise+' mph cruise with '+Math.round(w1)+' mph wind at 1,000 ft: out downwind ≈ '+(cruise+w1)+' mph ground speed, home ≈ '+Math.max(0,cruise-w1)+' mph. For a 60-min flight, turn around by about minute '+Math.round(60*Math.max(0,cruise-w1)/(2*cruise))+' — not 30. Live wind updates this math.'; }
+ $('metroVerdict').innerHTML='<span class="badge '+(v.cls==='go'?'b-go':v.cls==='caution'?'b-warn':'b-no')+'">'+v.label.toUpperCase()+'</span>';
+ $('daTxt').innerHTML='Field elevation (Open-Meteo) '+wx.elevFt.toLocaleString()+' ft · Pressure '+(wx.pressHpa?wx.pressHpa.toFixed(0)+' hPa':'—')+' · Temp '+(wx.tempF!=null?Math.round(wx.tempF)+'°F':'—')+' · <strong>Density altitude ≈ '+(wx.daFt!=null?wx.daFt.toLocaleString()+' ft':'—')+'</strong> computed live. Higher density altitude = longer launch run, weaker climb.';
+ $('flyWindTxt').textContent='Live wind aloft for fuel math: '+(wx.aloft[1][1]!=null?Math.round(wx.aloft[1][1])+' mph from '+cardinal(wx.aloft[1][2])+' at 1,000 ft':'—')+' · Sunset '+fmtClock(wx.sunset)+' ('+escapeHtml(wx.timezone||'')+')';
+}
+function windowStats(dateStr,fromMin,toMin){
+ var hr=liveWx.hourly; if(!hr||!hr.time) return null;
+ var mw=null,mg=null,pp=null;
+ for(var i=0;i<hr.time.length;i++){
+   if(hr.time[i].slice(0,10)!==dateStr) continue;
+   var m=isoToMin(hr.time[i]); if(m==null||m<fromMin||m>toMin) continue;
+   var w=hr.wind_speed_10m?hr.wind_speed_10m[i]:null, g=hr.wind_gusts_10m?hr.wind_gusts_10m[i]:null, p=hr.precipitation_probability?hr.precipitation_probability[i]:null;
+   if(w!=null)mw=mw==null?w:Math.max(mw,w); if(g!=null)mg=mg==null?g:Math.max(mg,g); if(p!=null)pp=pp==null?p:Math.max(pp,p);
+ }
+ if(mw==null&&mg==null) return null;
+ return {wind:mw,gust:mg,pp:pp||0};
+}
+function windowScore(s){ if(!s) return -1; var sc=100-(s.wind||0)*1.8-Math.max(0,(s.gust||0)-(s.wind||0))*2.2-s.pp*0.4; return Math.max(5,Math.min(99,Math.round(sc))) }
+function renderWeek(){
+ if(!liveWx||!liveWx.daily||!liveWx.daily.time) return; var dy=liveWx.daily;
+ var html=''; for(var i=0;i<Math.min(7,dy.time.length);i++){
+   var dateStr=dy.time[i], srMin=isoToMin(dy.sunrise[i]), ssMin=isoToMin(dy.sunset[i]);
+   var am=srMin!=null?windowStats(dateStr,srMin,srMin+120):null;
+   var pm=ssMin!=null?windowStats(dateStr,ssMin-120,ssMin):null;
+   var amS=windowScore(am), pmS=windowScore(pm);
+   var best=amS>=pmS?{s:am,sc:amS,label:'Sunrise window'}:{s:pm,sc:pmS,label:'Sunset window'};
+   var score=Math.max(0,best.sc);
+   var stars=score>=85?'★★★★★':score>=70?'★★★★☆':score>=50?'★★★☆☆':score>=30?'★★☆☆☆':'★☆☆☆☆';
+   var pick=score>=70?best.label:score>=50?'Best window, carefully':'Stay grounded';
+   var winTxt=best.s?((best.s.wind!=null?best.s.wind.toFixed(0):'—')+' / '+(best.s.gust!=null?best.s.gust.toFixed(0):'—')+' mph<br><span class="muted">'+best.label+' · Precip '+Math.round(best.s.pp)+'%</span>'):'—';
+   html+='<tr><td><strong>'+fmtDayLabel(dateStr)+'</strong></td><td>'+fmtClock(dy.sunrise[i])+'<br><span class="muted">'+stars+' '+score+'</span></td><td>'+fmtClock(dy.sunset[i])+'</td><td class="mono">'+winTxt+'</td><td><span class="badge '+(score>=70?'b-go':score>=50?'b-warn':'b-no')+'">'+pick+'</span></td></tr>';
+ }
+ $('weekRows').innerHTML=html;
+}
+function renderMeteogram(){
+ if(!liveWx) return; var hr=liveWx.hourly, idx=liveWx.hourIdx; if(!hr.time) return;
+ var ptsW=[],ptsG=[],labels=[]; var maxV=10;
+ for(var k=0;k<24;k++){var i=idx+k; if(i>=hr.time.length)break; var w=hr.wind_speed_10m?hr.wind_speed_10m[i]:null, g=hr.wind_gusts_10m?hr.wind_gusts_10m[i]:null; if(w!=null)maxV=Math.max(maxV,w); if(g!=null)maxV=Math.max(maxV,g); ptsW.push([k,w]); ptsG.push([k,g]);}
+ function toPts(arr){return arr.filter(function(p){return p[1]!=null}).map(function(p){return (p[0]/23*520).toFixed(0)+','+(120-(p[1]/maxV*90)).toFixed(0)}).join(' ')}
+ $('metroSvg').innerHTML='<polyline points="'+toPts(ptsW)+'" fill="none" stroke="#38bdf8" stroke-width="3"/><polyline points="'+toPts(ptsG)+'" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 4"/><text x="8" y="18" fill="currentColor" font-size="12">— Wind  - - Gust · Next 24h live · Peak in window shown below</text>';
+ var peak=0; ptsG.forEach(function(p){if(p[1]!=null)peak=Math.max(peak,p[1])});
+ $('metroTxt').textContent='Next 24h from '+ (hr.time[idx]||'') +' ('+(liveWx.timezone||'')+'): peak gust in window ≈ '+Math.round(peak)+' mph. Drag the time slider on the map to scrub the live hourly forecast.';
+ updateMapLabel();
+}
+</script>
+<script>
+// ---------- METAR / TAF live via AviationWeather stationinfo -> ids ----------
+function distMi(a,b,c,d){var Rr=3958.8,dl=(c-a)*D2R,dn=(d-b)*D2R;var h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*D2R)*Math.cos(c*D2R)*Math.sin(dn/2)*Math.sin(dn/2);return 2*Rr*Math.asin(Math.sqrt(h))}
+async function awJson(path){
+ var r=await fetchRetry('https://aviationweather.gov/api/data/'+path,{},13000); var txt=await r.text(); if(!txt) throw new Error('AviationWeather returned no data'); try{return JSON.parse(txt)}catch(e){ return txt }
+}
+async function loadMetarTaf(force){
+ $('metarStatus').innerHTML='Finding nearest station live…';
+ try{
+  var bbox=(loc.lat-1.2)+','+(loc.lon-1.5)+','+(loc.lat+1.2)+','+(loc.lon+1.5);
+  var stations=await awJson('stationinfo?bbox='+bbox+'&format=json');
+  if(!Array.isArray(stations)||!stations.length) throw new Error('No stations in bounding box');
+  var withMetar=stations.filter(function(s){return s.siteType&&s.siteType.indexOf('METAR')>=0&&s.icaoId});
+  if(!withMetar.length) withMetar=stations.filter(function(s){return s.icaoId});
+  withMetar.forEach(function(s){s._d=distMi(loc.lat,loc.lon,s.lat,s.lon)}); withMetar.sort(function(a,b){return a._d-b._d});
+  var st=withMetar[0]; if(!st) throw new Error('No METAR station near this pin');
+  $('airspaceTxt').innerHTML='Nearest station (live lookup): <strong>'+escapeHtml(st.icaoId)+' — '+escapeHtml(st.site||'')+'</strong>, '+st._d.toFixed(1)+' mi from your pin · Elevation '+(st.elev?Math.round(st.elev*3.281).toLocaleString()+' ft':'—')+'. Always check the current sectional/chart and TFR list for this field before flight.';
+  var metars=await awJson('metar?ids='+encodeURIComponent(st.icaoId)+'&format=json');
+  var m=Array.isArray(metars)?metars[0]:null;
+  if(m&&m.rawOb){
+    $('metarRaw').textContent=m.rawOb;
+    lastGood[cacheKey('metar')]={raw:m.rawOb,time:new Date(),station:st.icaoId}; persistLastGood();
+    $('metarDecoded').innerHTML='<div class="factor"><span>Station</span><strong>'+escapeHtml(m.icaoId)+' · '+escapeHtml(m.name||'')+'</strong></div><div class="factor"><span>Wind</span><strong>'+(m.wdir!=null?m.wdir+'° @ ':'')+(m.wspd!=null?m.wspd+' kt':'')+(m.wgst?' G'+m.wgst+' kt':'')+'</strong></div><div class="factor"><span>Visibility</span><strong>'+escapeHtml(String(m.visib||'—'))+' mi</strong></div><div class="factor"><span>Flight category</span><strong>'+escapeHtml(m.fltCat||'—')+'</strong></div><div class="factor"><span>Temp / Dewpoint</span><strong>'+(m.temp!=null?Math.round(m.temp*9/5+32)+'°F':'—')+' / '+(m.dewp!=null?Math.round(m.dewp*9/5+32)+'°F':'—')+'</strong></div>';
+    $('metarStatus').innerHTML='Live METAR from '+escapeHtml(st.icaoId)+' · Observed '+(m.reportTime||'')+' · Fetched '+fmtTime(new Date())+'. <button class="btn" onclick="loadMetarTaf(true)">Retry</button>';
+  } else { throw new Error('Station found but no current METAR returned'); }
+  // TAF: prefer a TAF station — try same station, else nearest TAF station
+  try{
+    var tafStations=stations.filter(function(s){return s.siteType&&s.siteType.indexOf('TAF')>=0&&s.icaoId}); tafStations.forEach(function(s){s._d=distMi(loc.lat,loc.lon,s.lat,s.lon)}); tafStations.sort(function(a,b){return a._d-b._d});
+    var tafId=(tafStations.length?tafStations[0].icaoId:st.icaoId);
+    var tafs=await awJson('taf?ids='+encodeURIComponent(tafId)+'&format=json');
+    var tf=Array.isArray(tafs)?tafs[0]:null;
+    if(tf&&tf.rawTAF){ $('tafRaw').textContent=tf.rawTAF; $('tafTxt').textContent='Live TAF for '+tafId+' (issued '+(tf.issueTime||'')+'): '+summarizeTaf(tf); $('tafStatus').textContent='Live TAF fetched '+fmtTime(new Date())+' from '+tafId+'.'; lastGood[cacheKey('taf')]={raw:tf.rawTAF,time:new Date()}; persistLastGood(); }
+    else { $('tafTxt').textContent='No TAF is issued for the nearest stations to this pin. Plan from the live METAR above plus the Open-Meteo outlook, and check aviationweather.gov for the nearest TAF.'; $('tafRaw').textContent='No TAF returned for '+tafId+'.'; $('tafStatus').textContent='TAF feed live — none issued here. This is a real “none issued” result, not a failure.'; }
+  }catch(te){ $('tafTxt').textContent='TAF feed failed for this location ('+te.message+'). METAR above is unaffected — feeds fail independently.'; $('tafStatus').innerHTML='<button class="btn" onclick="loadMetarTaf(true)">Retry TAF</button>'; }
+ }catch(e){
+  var cg=lastGood[cacheKey('metar')];
+  if(cg){ $('metarRaw').textContent=cg.raw; $('metarStatus').innerHTML='⚠ Live METAR failed ('+escapeHtml(e.message)+') — showing last-good from '+escapeHtml(cg.station||'')+' fetched '+fmtTime(cg.time)+' (stale). <button class="btn" onclick="loadMetarTaf(true)">Retry</button>'; }
+  else { $('metarRaw').textContent='No live METAR available for this location right now.'; $('metarDecoded').innerHTML=''; $('metarStatus').innerHTML='METAR feed: '+escapeHtml(e.message)+'. No station may exist near this pin, or AviationWeather is unreachable from this network. No invented METAR is shown. <button class="btn" onclick="loadMetarTaf(true)">Retry</button>'; $('tafTxt').textContent='TAF unavailable until a station is found — see METAR note.'; }
+ }
+}
+function summarizeTaf(tf){
+ if(!tf.fcsts||!tf.fcsts.length) return tf.rawTAF;
+ return tf.fcsts.slice(0,3).map(function(f){var s=''; if(f.fcstChange)s+=f.fcstChange+' '; s+='wind '+(f.wdir!=null?f.wdir+'°':'VRB')+' @ '+(f.wspd!=null?f.wspd+' kt':'—')+(f.wgst?' G'+f.wgst+' kt':'')+', vis '+(f.visib||'—'); return s}).join(' · ');
+}
+// ---------- NWS alerts live (US only) ----------
+async function loadAlerts(){
+ var inUS=(loc.lat>=17&&loc.lat<=72&&loc.lon>=-172&&loc.lon<=-66);
+ if(!inUS){ $('alertTxt').innerHTML='Outside the US — NWS alerts do not apply here. Check your national weather service for warnings at this location.'; $('briefAlertTxt').textContent='Outside the US — NWS not applicable.'; return }
+ try{
+  var r=await fetchRetry('https://api.weather.gov/alerts/active?point='+loc.lat.toFixed(4)+','+loc.lon.toFixed(4),{headers:{'Accept':'application/geo+json'}},12000);
+  var j=await r.json(); var feats=j.features||[];
+  fetchTimes.nws=new Date();
+  if(!feats.length){ $('alertTxt').innerHTML='<strong>No active NWS watches, warnings or advisories</strong> for this exact point — live check '+fmtTime(fetchTimes.nws)+' via api.weather.gov.'; $('briefAlertTxt').textContent='NWS: no active alerts for this point (live '+fmtTime(fetchTimes.nws)+').'; }
+  else { $('alertTxt').innerHTML=feats.map(function(f){var p=f.properties||{};return '<strong>'+escapeHtml(p.event||'Alert')+'</strong> — '+escapeHtml(p.headline||p.description||'').slice(0,220)}).join('<br><br>'); $('briefAlertTxt').textContent=feats.length+' active NWS alerts — see Can I Fly tab.'; }
+  lastGood[cacheKey('alerts')]={html:$('alertTxt').innerHTML,time:new Date()}; persistLastGood();
+ }catch(e){
+  var cg=lastGood[cacheKey('alerts')];
+  if(cg){ $('alertTxt').innerHTML=cg.html+'<br><span class="muted">⚠ Alerts refresh failed — above is last-good from '+fmtTime(cg.time)+' (stale).</span>'; }
+  else { $('alertTxt').innerHTML='NWS alerts feed failed ('+escapeHtml(e.message)+') — this card alone is affected. <button class="btn" onclick="loadAlerts()">Retry alerts</button>'; }
+ }
+}
+// ---------- Load all (independent) ----------
+function loadAllLive(force){
+ setLiveStatus('ok','Live: fetching Open-Meteo, METAR/TAF and NWS for '+loc.name+'…');
+ loadOpenMeteo(force); loadMetarTaf(force); loadAlerts();
+}
+// ---------- Geolocation at open ----------
+function initLocation(){
+ var _sl=SB_STORE.get('loc',null); if(_sl&&_sl.lat!=null&&_sl.lon!=null)loc={name:_sl.name||loc.name,lat:_sl.lat,lon:_sl.lon};
+ setLocation(loc.name,loc.lat,loc.lon,false);
+ var _h=(location.hash||'').replace('#',''); if(['map','brief','fly','live','hangar'].indexOf(_h)>=0)go(_h);
+ if(navigator.geolocation){
+   navigator.geolocation.getCurrentPosition(async function(pos){
+     var la=pos.coords.latitude, lo=pos.coords.longitude; var nm='Near me ('+la.toFixed(3)+', '+lo.toFixed(3)+')';
+     try{ var rev=await nomFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+la+'&lon='+lo+'&zoom=10'); if(rev&&rev.display_name) nm=rev.display_name.split(',').slice(0,3).join(','); }catch(e){}
+     setLocation(nm,la,lo,true); showToast('Opened at your GPS location: '+nm+' — all feeds are live for this spot.');
+   },function(err){ loadAllLive(false); $('gpsNote').textContent='GPS not granted — showing your saved/default place. Tap the 📍 location bar up top to search anywhere.'; },{timeout:9000,maximumAge:60000});
+ } else { loadAllLive(false); }
+}
+$('gpsBtn').addEventListener('click',function(){
+ if(!navigator.geolocation){showToast('No geolocation on this device — search or drop a pin instead.');return}
+ var btn=this; btn.textContent='⌖ Locating…';
+ navigator.geolocation.getCurrentPosition(async function(pos){ btn.textContent='⌖ Near me'; var la=pos.coords.latitude,lo=pos.coords.longitude; var nm='Near me ('+la.toFixed(3)+', '+lo.toFixed(3)+')'; try{var rev=await nomFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+la+'&lon='+lo+'&zoom=10'); if(rev&&rev.display_name)nm=rev.display_name.split(',').slice(0,3).join(',');}catch(e){} setLocation(nm,la,lo,true); },function(err){btn.textContent='⌖ Near me'; showToast('GPS unavailable: '+err.message);},{timeout:12000,enableHighAccuracy:true});
+});
+// ---------- Checklist ----------
+var checks=["Wing laid out & lines clear","Carabiners locked, reserve handle seated","Helmet, radio & gloves on","Fuel, prop & cage checked","Wind streamer checked — final GO decision"];
+$('checklist').innerHTML=checks.map(function(c,i){return '<label class="check"><input type="checkbox"><span>'+c+'</span></label>'}).join('');
+// ---------- Map ----------
+$('timeSlider').addEventListener('input',function(e){$('timeLabel').textContent='Live hour +'+e.target.value+'h'+(liveWx&&liveWx.hourly&&liveWx.hourly.time?' — '+(liveWx.hourly.time[Math.min(liveWx.hourly.time.length-1,liveWx.hourIdx+parseInt(e.target.value,10))]||''):'' ); updateMapLabel(); updateArrows()});
+$('altSlider').addEventListener('input',function(e){updateMapLabel(); updateArrows()});
+document.querySelectorAll('#layerChips .chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('#layerChips .chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');ensureMap();applyLayer();updateMapLabel()})});
+function hourWindAt(offset,altFt){
+ if(!liveWx) return {spd:null,dir:null};
+ var hr=liveWx.hourly, i=Math.min(hr.time.length-1,liveWx.hourIdx+(offset||0));
+ function g(n){return hr[n]?hr[n][i]:null}
+ if(!altFt||altFt==0) return {spd:g('wind_speed_10m'),dir:g('wind_direction_10m')};
+ if(altFt<=750) return {spd:g('wind_speed_975hPa'),dir:g('wind_direction_975hPa')};
+ if(altFt<=1500) return {spd:g('wind_speed_950hPa'),dir:g('wind_direction_950hPa')};
+ if(altFt<=2500) return {spd:g('wind_speed_900hPa'),dir:g('wind_direction_900hPa')};
+ return {spd:g('wind_speed_850hPa'),dir:g('wind_direction_850hPa')};
+}
+function updateMapLabel(){
+ var layerEl=document.querySelector('#layerChips .chip.on'); var layer=layerEl?layerEl.dataset.layer:'Wind';
+ var t=parseInt($('timeSlider').value,10)||0, a=parseInt($('altSlider').value,10)||0;
+ var w=hourWindAt(t,a);
+ $('mapLayerLabel').textContent=layer.toUpperCase()+' · '+(a==0?'SURFACE':a+' FT')+' · +'+t+'H · '+(w.spd!=null?Math.round(w.spd)+' MPH '+cardinal(w.dir):'—');
+ $('altLabel').textContent=(a==0?'Surface':a+' ft AGL')+' · Wind '+(w.spd!=null?Math.round(w.spd)+' mph '+cardinal(w.dir):'— (live feed pending)');
+}
+// ---------- Real map (Leaflet + OpenStreetMap) with live wind grid + RainViewer layers ----------
+var leafMap=null,arrowLayer=null,launchMk=null,gridData=null,rvRadarL=null,rvSatL=null,rvTs=null;
+function starIcon(){return L.divIcon({className:'',html:'<div style="font-size:26px;color:#facc15;text-shadow:0 1px 5px #000;text-align:center;line-height:1">★</div>',iconSize:[30,30],iconAnchor:[15,15]})}
+function ensureMap(){
+ if(leafMap){leafMap.invalidateSize();return}
+ if(!window.L){var f=$('leafMap'); if(f)f.innerHTML='<p style="color:#fff;padding:16px;line-height:1.6">The map library could not load (connection) — location, verdict and brief still work. Reload to retry the map.</p>'; return}
+ leafMap=L.map('leafMap',{scrollWheelZoom:false}).setView([loc.lat,loc.lon],9);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
+ arrowLayer=L.layerGroup().addTo(leafMap);
+ launchMk=L.marker([loc.lat,loc.lon],{icon:starIcon()}).addTo(leafMap);
+ leafMap.on('click',function(e){var la=e.latlng.lat,lo=e.latlng.lng; setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true); showToast('Pin dropped — live data loading for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
+ loadGrid(); loadRainViewer();
+}
+async function loadGrid(){
+ gridData=null; if(arrowLayer)arrowLayer.clearLayers();
+ try{
+  var lats=[],lons=[],pts=[];
+  [-0.45,0,0.45].forEach(function(dla){[-0.55,0,0.55].forEach(function(dlo){pts.push([loc.lat+dla,loc.lon+dlo]);lats.push((loc.lat+dla).toFixed(4));lons.push((loc.lon+dlo).toFixed(4))})});
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly=wind_speed_10m,wind_direction_10m,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa&forecast_days=3&timezone=auto&wind_speed_unit=mph';
+  var r=await fetchRetry(url,{},14000); var j=await r.json(); if(!Array.isArray(j))j=[j];
+  gridData={pts:pts,data:j}; updateArrows();
+ }catch(e){ /* wind arrows simply absent — the point label above the map still shows live wind */ }
+}
+function gridLevelVars(alt){
+ if(!alt||alt===0) return ['wind_speed_10m','wind_direction_10m'];
+ if(alt<=750) return ['wind_speed_975hPa','wind_direction_975hPa'];
+ if(alt<=1500) return ['wind_speed_950hPa','wind_direction_950hPa'];
+ if(alt<=2500) return ['wind_speed_900hPa','wind_direction_900hPa'];
+ return ['wind_speed_850hPa','wind_direction_850hPa'];
+}
+function updateArrows(){
+ if(!leafMap||!arrowLayer) return; arrowLayer.clearLayers();
+ if(!gridData||!liveWx) return;
+ var t=parseInt($('timeSlider').value,10)||0, a=parseInt($('altSlider').value,10)||0, vars=gridLevelVars(a);
+ var idxBase=liveWx.hourIdx+t;
+ gridData.data.forEach(function(gd,gi){
+   var hr=gd.hourly||{}; if(!hr.time||!hr.time.length) return;
+   var i=Math.max(0,Math.min(hr.time.length-1,idxBase));
+   var spd=hr[vars[0]]?hr[vars[0]][i]:null, dir=hr[vars[1]]?hr[vars[1]][i]:null;
+   if(spd==null||dir==null) return;
+   var to=(dir+180)%360; // wind blows FROM dir -> arrow points TO
+   var html='<div class="warrow" style="transform:rotate('+(to-90)+'deg)">➤</div><div class="wlbl">'+Math.round(spd)+' mph</div>';
+   L.marker(gridData.pts[gi],{icon:L.divIcon({className:'',html:html,iconSize:[44,44],iconAnchor:[22,16]}),interactive:false}).addTo(arrowLayer);
+ });
+}
+function applyLayer(){
+ var layerEl=document.querySelector('#layerChips .chip.on'); var layer=layerEl?layerEl.dataset.layer:'Wind';
+ if(!leafMap) return;
+ if(rvRadarL){leafMap.removeLayer(rvRadarL);rvRadarL=null}
+ if(rvSatL){leafMap.removeLayer(rvSatL);rvSatL=null}
+ if(arrowLayer&&leafMap.hasLayer(arrowLayer)) leafMap.removeLayer(arrowLayer);
+ if(layer==='Wind'&&arrowLayer){ arrowLayer.addTo(leafMap); updateArrows(); }
+ if(layer==='Radar'&&rvTs&&rvTs.radar){ rvRadarL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.radar+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.55,zIndex:400,attribution:'Radar © RainViewer'}).addTo(leafMap); }
+ if(layer==='Satellite'&&rvTs&&rvTs.sat){ rvSatL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.sat+'/256/{z}/{x}/{y}/0/0_0.png',{opacity:.55,zIndex:400,attribution:'Satellite © RainViewer'}).addTo(leafMap); }
+}
+async function loadRainViewer(){
+ try{
+  var r=await fetchRetry('https://api.rainviewer.com/public/weather-maps.json',{},10000); var j=await r.json();
+  var rp=j.radar&&j.radar.past&&j.radar.past.length?j.radar.past[j.radar.past.length-1].path:null;
+  var sp=j.satellite&&j.satellite.infrared&&j.satellite.infrared.length?j.satellite.infrared[j.satellite.infrared.length-1].path:null;
+  rvTs={radar:rp,sat:sp}; applyLayer();
+ }catch(e){ /* radar/satellite chips stay on the base map if RainViewer is unreachable */ }
+}
+</script>
+<script>
+// ---------- Return-to-Home engine (live wind + live sunset) ----------
+var R={active:false,preview:false,gps:true,realGps:false,homeSet:false,distMi:null,bearing:null,heading:null,gs:null,posX:0,posY:0,flightMin:0,startFuel:4.0,fuelRem:null,lightOverride:null,headHome:false};
+function acProfile(){return{tank:parseFloat($('hgTank').value)||4.5,burn:parseFloat($('hgBurn').value)||1.1,cruise:parseFloat($('hgCruise').value)||27}}
+function reserveMin(){return parseInt($('reserveSel').value,10)||30}
+function windNow(){ if(!liveWx) return {spd:null,from:null}; var a=liveWx.aloft[1]; return {spd:a[1],from:a[2]} }
+function headwindOn(brg){var w=windNow(); if(w.spd==null||w.from==null) return null; return w.spd*Math.cos((w.from-brg)*D2R)}
+function syncFlightLoc(){ var w=windNow(); $('insWind').textContent=w.spd!=null?cardinal(w.from)+' '+Math.round(w.spd)+' mph':'—'; if(R.active)updateRTH(); }
+function syncProfileTxt(){var p=acProfile();var nm=($('hgName').value||'').trim()||'Aircraft';$('acProfileTxt').textContent=nm+' · Tank '+p.tank+' gal · Burn '+p.burn+' gal/hr · Cruise '+p.cruise+' mph';$('fuelStart').max=p.tank}
+function setPanelState(state,badgeTxt,badgeBg){var panel=$('rthPanel');panel.className='rth '+state;var b=$('rthStateBadge');b.textContent=badgeTxt;b.style.background=badgeBg}
+function sunsetInfo(){ if(!liveWx||!liveWx.sunset) return {label:'—',min:null,twMin:null}; return {label:fmtClock(liveWx.sunset),min:isoToMin(liveWx.sunset),twMin:isoToMin(liveWx.sunset)+27} }
+function locNowMin(){ if(liveWx&&liveWx.currentTime){return isoToMin(liveWx.currentTime)} var n=new Date(); return n.getHours()*60+n.getMinutes() }
+function updateRTH(){
+ var p=acProfile(),resMin=reserveMin(),w=windNow();
+ $('rthReserveTxt').textContent=resMin; var reserveGal=p.burn*resMin/60; $('rthReserveGal').textContent=reserveGal.toFixed(2)+' gal';
+ if(!R.active){
+   $('rthBearing').textContent='—';$('rthDist').textContent='—';$('rthHdgTxt').textContent='Your heading: — · Arrow = home, dashed = your nose';
+   $('rthTimeWind').textContent='—';$('rthTimeGS').textContent='—';$('rthETA').textContent='—';$('rthLight').textContent='—';$('rthTurn').textContent='—';
+   $('rthHeadwind').textContent='Cruise '+p.cruise+' mph − live headwind on the home bearing = your real speed home.';
+   $('rthFuelRem').textContent=R.startFuel.toFixed(1)+' gal loaded'; $('rthFuelBar').style.width=Math.min(100,R.startFuel/p.tank*100)+'%'; $('rthFuelBarWrap').className='fuelbar'; $('rthFuelMark').style.left='50%';
+   $('rthFuelNeed').textContent='—'; $('rthEndurance').textContent=fmtMin(R.startFuel/p.burn*60)+' of flying loaded';
+   $('rthFuelVerdict').textContent='READY WHEN YOU ARE'; $('rthFuelVerdict').style.color='#94a3b8'; $('rthFuelWhy').textContent='Home auto-pins at takeoff. Fuel burn starts at REC — set takeoff fuel above. Wind is live for '+loc.name+'.';
+   $('ringLabel').textContent='Ring: —'; $('ringStateTxt').textContent='Start REC or pick a preview — the ring draws from live fuel + live wind'; $('pnrBanner').className='pnr';$('pnrBanner').style.display='none';
+   $('insHome').textContent='—'; $('insHomeSub').textContent='Start REC to calculate'; setPanelState('nodata','STANDBY — HOME PINS AT TAKEOFF','#334155'); $('homeStatus').textContent='HOME: NOT SET — PINS AT TAKEOFF'; return;
+ }
+ if(!R.gps){
+   ['rthBearing','rthDist','rthTimeWind','rthTimeGS','rthETA','rthLight','rthTurn','rthFuelNeed'].forEach(function(id){$(id).textContent='—'});
+   $('rthFuelRem').textContent=R.fuelRem!=null?R.fuelRem.toFixed(2)+' gal':'—';
+   $('rthHeadwind').textContent='No wind/GPS data — wind-corrected time home unavailable.';
+   $('rthFuelVerdict').textContent='NO DATA'; $('rthFuelVerdict').style.color='#94a3b8'; $('rthFuelWhy').textContent='GPS / wind feed lost. Distance, bearing and time home need GPS — shown as — , not zero.';
+   $('ringLabel').textContent='Ring: — (no GPS)'; $('ringStateTxt').textContent='No GPS — ring unavailable'; $('pnrBanner').className='pnr';$('pnrBanner').style.display='none'; setPanelState('nodata','⚠ NO GPS / WIND DATA','#475569'); $('homeStatus').textContent='HOME: SET · GPS LOST'; return;
+ }
+ var brg=R.bearing,dist=R.distMi; if(brg==null||dist==null){return}
+ var hw=headwindOn(brg); var gsHome=hw!=null?Math.max(0,p.cruise-hw):null;
+ var tWind=(gsHome!=null&&gsHome>2)?dist/gsHome*60:null; var tGS=(R.gs&&R.gs>2)?dist/R.gs*60:null;
+ var fuelRem=R.fuelRem, fuelNeed=tWind!=null?tWind/60*p.burn:null; var fuelAfter=fuelNeed!=null?fuelRem-fuelNeed:null; var enduranceMin=fuelRem/p.burn*60;
+ $('rthBearing').textContent=Math.round(brg)+'° '+cardinal(brg); $('rthDist').textContent=dist.toFixed(1)+' mi';
+ $('rthHdgTxt').textContent='Your heading: '+(R.heading!=null?Math.round(R.heading)+'° '+cardinal(R.heading):'—')+' · Arrow = home, dashed = your nose';
+ $('rthArrowG').setAttribute('transform','rotate('+brg+' 100 100)'); $('rthHdgG').setAttribute('transform','rotate('+(R.heading||0)+' 100 100)');
+ $('homeStatus').textContent='HOME: TAKEOFF POINT · '+dist.toFixed(1)+' MI · BRG '+Math.round(brg)+'°';
+ $('rthTimeWind').textContent=tWind!=null?fmtMin(tWind):'—'; $('rthTimeGS').textContent=tGS!=null?fmtMin(tGS):'—';
+ if(hw==null){ $('rthHeadwind').textContent='Wind aloft unknown — the live feed has no wind for this hour, so wind-corrected time home is unavailable (shown as —). Ground-speed time only; do not plan on it.'; }
+ else { $('rthHeadwind').innerHTML='Live wind aloft '+Math.round(w.spd)+' mph from '+Math.round(w.from)+'° → <strong style="color:#fff">'+(hw>=0?hw.toFixed(0)+' mph headwind':Math.abs(hw).toFixed(0)+' mph tailwind')+'</strong> on the '+Math.round(brg)+'° home bearing. Real speed home: <strong style="color:#fff">'+(gsHome>2?gsHome.toFixed(0)+' mph':'— (can’t make progress — land out)')+'</strong>.'; }
+ var si=sunsetInfo(),etaTxt='—',lightTxt='—';
+ if(tWind!=null&&si.min!=null){ var nowMin=locNowMin()+ (R.preview?0:R.flightMin); var etaMin=nowMin+tWind; var eh=Math.floor(etaMin/60)%24, em=Math.round(etaMin%60); var eap=eh>=12?'PM':'AM'; var eh12=eh%12; if(eh12===0)eh12=12; etaTxt='ETA home ≈ '+eh12+':'+String(em).padStart(2,'0')+' '+eap+' (location time) · Sunset '+si.label; var margin=si.min-etaMin; var twMargin=margin+27; lightTxt=margin>=0?('✓ '+Math.round(margin)+' min of daylight to spare ('+Math.round(twMargin)+' min to end of twilight)'):(twMargin>=0?('⚠ ETA is '+Math.abs(Math.round(margin))+' min after sunset — inside twilight only'):('⛔ ETA is '+Math.abs(Math.round(twMargin))+' min after end of civil twilight — NOT legal light. Land out before dark.')); $('rthLight').style.color=margin>=0?'#86efac':(twMargin>=0?'#fcd34d':'#fca5a5'); }
+ if(R.lightOverride!=null&&tWind!=null){ var m2=R.lightOverride-tWind; lightTxt=m2>=0?('✓ Preview: '+Math.round(m2)+' min of light to spare at ETA'):('⛔ Preview: ETA is '+Math.abs(Math.round(m2))+' min past your light window — land out.'); }
+ $('rthETA').textContent=etaTxt; $('rthLight').textContent=lightTxt;
+ $('rthFuelRem').textContent=fuelRem.toFixed(2)+' gal'; $('rthFuelBar').style.width=Math.max(0,Math.min(100,fuelRem/p.tank*100))+'%';
+ if(fuelNeed!=null)$('rthFuelMark').style.left=Math.min(100,(fuelNeed+reserveGal)/p.tank*100)+'%';
+ $('rthFuelNeed').textContent=fuelNeed!=null?fuelNeed.toFixed(2)+' gal':'—'; $('rthEndurance').textContent=fmtMin(enduranceMin);
+ var verdict,state,badge;
+ if(hw==null){verdict='— WIND UNKNOWN';state='nodata';badge='— NO WIND DATA — FUEL VERDICT UNAVAILABLE'}
+ else if(tWind==null||fuelAfter==null){verdict='NOT ENOUGH — CAN’T GET HOME';state='notenough';badge='⛔ NOT ENOUGH'}
+ else if(fuelAfter<0){verdict='⛔ NOT ENOUGH';state='notenough';badge='⛔ NOT ENOUGH — LAND OUT'}
+ else if(fuelAfter<reserveGal){verdict='⚠ TIGHT — BURNS RESERVE';state='tight';badge='⚠ TIGHT — HEAD HOME NOW'}
+ else{verdict='✓ ENOUGH';state='';badge='✓ ENOUGH FUEL TO GET HOME'}
+ $('rthFuelVerdict').textContent=verdict; $('rthFuelVerdict').style.color=state==='notenough'?'#f87171':state==='tight'?'#fbbf24':state==='nodata'?'#94a3b8':'#4ade80';
+ $('rthFuelBarWrap').className='fuelbar '+state;
+ $('rthFuelWhy').textContent=hw==null?'Fuel needed to get home can’t be computed without live wind — fuel remaining and endurance above are still real.':(fuelAfter!=null?('After flying home you’d land with '+fuelAfter.toFixed(2)+' gal — your reserve alone is '+reserveGal.toFixed(2)+' gal ('+resMin+' min).'):'Headwind home meets or beats your cruise speed — land out.');
+ setPanelState(state,badge,state==='notenough'?'#7f1d1d':state==='tight'?'#713f12':state==='nodata'?'#334155':'#14532d');
+ var ringR=(gsHome!=null&&gsHome>2)?Math.max(0,(enduranceMin-resMin)/60*gsHome):null;
+ var rst=$('ringStateTxt');
+ if(ringR==null){
+   $('ringLabel').textContent='Ring: — (no wind data)';
+   rst.textContent='Wind aloft unknown — the make-it-home ring can’t be drawn'; rst.setAttribute('fill','#94a3b8');
+   $('pnrBanner').className='pnr'; $('pnrBanner').style.display='none';
+   $('rthTurn').textContent='—';
+ } else {
+ $('ringLabel').textContent='Ring: '+ringR.toFixed(1)+' mi from home';
+ var scale=78/Math.max(dist,ringR,1.5); var ring=$('ringCircle'); ring.setAttribute('r',Math.max(4,ringR*scale)); ring.setAttribute('stroke',dist>ringR?'#ef4444':'#22c55e'); ring.setAttribute('fill',dist>ringR?'rgba(239,68,68,.10)':'rgba(34,197,94,.10)');
+ var bf=(brg+180)%360,dx=160+Math.sin(bf*D2R)*dist*scale,dy=100-Math.cos(bf*D2R)*dist*scale;
+ $('acDot').setAttribute('cx',dx);$('acDot').setAttribute('cy',dy); var at=$('acDotTxt'); at.setAttribute('x',dx); at.setAttribute('y',dy+22);
+ if(dist>ringR){rst.textContent='⛔ YOU ARE OUTSIDE THE RING — past the point of no return with reserve';rst.setAttribute('fill','#fca5a5');$('pnrBanner').className='pnr show';$('pnrBanner').style.display='block'}
+ else{rst.textContent='✓ Inside the ring — you can still get home with your '+resMin+'-min reserve';rst.setAttribute('fill','#86efac');$('pnrBanner').className='pnr';$('pnrBanner').style.display='none'}
+ if(R.gs&&R.gs>2&&dist<=ringR){$('rthTurn').textContent='~'+fmtMin((ringR-dist)/R.gs*60)+' at current pace before you must turn'}
+ else if(dist>ringR){$('rthTurn').textContent='Passed — turn now or land out'} else {$('rthTurn').textContent='—'}
+ }
+ $('insHome').textContent=dist.toFixed(1)+' mi · '+Math.round(brg)+'°'; $('insHomeSub').textContent=hw==null?'Wind unknown — no time-home verdict':(tWind!=null?('Home in '+fmtMin(tWind)+' wind-corrected · Fuel: '+verdict):'Can’t make progress home — land out');
+}
+function toggleHeadHome(){R.headHome=!R.headHome;$('cockpitBox').classList.toggle('headhome',R.headHome);if(R.headHome&&R.active&&R.bearing!=null){R.heading=R.bearing;showToast('Head Home: follow the big arrow. Everything else is muted on purpose.')}$('headHomeBtn').textContent=R.headHome?'✕ EXIT HEAD HOME':'🏠 HEAD HOME — ENLARGE';if(R.active)updateRTH()}
+function repinHome(){R.posX=0;R.posY=0;R.distMi=0;R.homeSet=true;if(!R.active){R.active=true;R.preview=false;R.fuelRem=R.startFuel;R.bearing=0}showToast('Home re-pinned to your current position.');updateRTH()}
+function previewRTH(kind){var p=acProfile();R.active=true;R.preview=true;R.homeSet=true;R.gps=$('gpsToggle').checked;if(kind==='near'){R.distMi=2.1;R.bearing=218;R.heading=38;R.gs=31;R.fuelRem=3.4;R.lightOverride=95}if(kind==='tight'){R.distMi=7.6;R.bearing=222;R.heading=42;R.gs=24;R.fuelRem=0.75;R.lightOverride=42}if(kind==='pnr'){R.distMi=14.5;R.bearing=222;R.heading=42;R.gs=22;R.fuelRem=0.5;R.lightOverride=24}showToast('Preview scenario loaded — scenario data for rehearsal, not a live flight. Live wind still drives the math.');updateRTH()}
+function clearPreview(){if(!flying){R.active=false;R.preview=false;R.lightOverride=null;R.fuelRem=null}else{R.lightOverride=null}updateRTH()}
+$('fuelStart').addEventListener('input',function(e){R.startFuel=parseFloat(e.target.value)||0;if(!R.active)updateRTH()});
+$('reserveSel').addEventListener('change',function(e){$('hgReserve').value=e.target.value;updateRTH()});
+$('hgReserve').addEventListener('change',function(e){$('reserveSel').value=e.target.value;updateRTH()});
+['hgName','hgTank','hgBurn','hgCruise'].forEach(function(id){$(id).addEventListener('input',function(){syncProfileTxt();if(liveWx)renderVerdict();updateRTH()})});
+$('gpsToggle').addEventListener('change',function(e){R.gps=e.target.checked;updateRTH()});
+// ---------- Fly recording: demo sim + real GPS ----------
+var flying=false,secs=0,flyTimer=null,track=[],trackLL=[],SIM_RATE=20,sessionFlights=0; // SIM_RATE accelerates DEMO flights only — real-GPS flights always run at real time
+$('recBtn').addEventListener('click',function(){
+ flying=!flying; this.textContent=flying?'STOP':'REC'; this.style.background=flying?'#111':'#ef4444'; var _rt=$('recBtnTop'); if(_rt)_rt.textContent=flying?'■ STOP':'● REC';
+ $('flyClock').textContent=flying?'⏺ RECORDING':'⏺ READY';
+ if(flying){
+   R.active=true;R.preview=false;R.homeSet=true;R.lightOverride=null;R.posX=0;R.posY=0;R.flightMin=0;secs=0;track=[];trackLL=[];
+   R.startFuel=parseFloat($('fuelStart').value)||0;R.fuelRem=R.startFuel;R.gps=$('gpsToggle').checked||R.realGps;
+   if(R.realGps)homeLL=null; // home pins at REC — first GPS fix of this recording
+   enterCockpitFS();
+   if(R.realGps) showToast('Recording with real device GPS — home pins on first fix.');
+   else showToast('Demo flight recording — home pinned at takeoff. Tick Real device GPS for a real flight.');
+   flyTimer=setInterval(function(){
+     var elapsed=R.realGps?1:SIM_RATE; // real GPS = real seconds; demo = accelerated rehearsal
+     secs+=elapsed; R.flightMin=secs/60; var p=acProfile();
+     if(!R.realGps){
+       var hdgBase=R.flightMin<25?42:115; if(R.headHome&&R.bearing!=null)hdgBase=R.bearing;
+       R.heading=(hdgBase+Math.sin(secs/45)*6+360)%360; var hwCur=headwindOn(R.heading); R.gs=Math.max(3,p.cruise-hwCur+Math.sin(secs/30)*1.5);
+       var step=R.gs*SIM_RATE/3600; R.posX+=Math.sin(R.heading*D2R)*step; R.posY+=Math.cos(R.heading*D2R)*step;
+       R.distMi=Math.sqrt(R.posX*R.posX+R.posY*R.posY); R.bearing=(Math.atan2(-R.posX,-R.posY)/D2R+360)%360;
+       var agl=Math.max(0,Math.round(620+Math.sin(secs/180)*180+Math.random()*30));
+       $('insAlt').textContent=((liveWx?liveWx.elevFt:0)+agl).toLocaleString(); $('insAgl').textContent=agl.toLocaleString(); $('insSpd').textContent=Math.round(R.gs); $('insVario').textContent=Math.round(Math.sin(secs/100)*220);
+     }
+     R.fuelRem=Math.max(0,R.startFuel-p.burn*R.flightMin/60);
+     var fh=Math.floor(secs/3600),fm=Math.floor(secs%3600/60),fs=secs%60; $('insTime').textContent=(fh>0?fh+':':'')+String(fm).padStart(2,'0')+':'+String(fs).padStart(2,'0');
+     updateRTH();
+     track.push({x:80+secs*0.35,y:90+Math.sin(secs/160)*38}); if(track.length>220)track.shift();
+     var c=$('trackCanvas'),x=c.getContext('2d'); x.clearRect(0,0,1000,180); x.strokeStyle='#38bdf8'; x.lineWidth=3; x.beginPath(); track.forEach(function(pt,i){i==0?x.moveTo(pt.x,pt.y):x.lineTo(pt.x,pt.y)}); x.stroke(); x.fillStyle='#facc15'; x.beginPath(); x.arc(80,90,7,0,7); x.fill();
+   },1000);
+ } else {
+   exitCockpitFS();
+   clearInterval(flyTimer); sessionFlights++; if(window._sbSaveFlight)window._sbSaveFlight({where:'Flight at '+loc.name,when:new Date().toLocaleString(),dur:$('insTime').textContent,mode:R.realGps?'Real GPS':'Demo'}); if(typeof renderLogbook==='function')renderLogbook();
+   $('recMsg').innerHTML='<strong style="color:#fff">Flight saved to your logbook on this device.</strong> See Hangar.';
+   R.active=false; R.lightOverride=null; updateRTH();
+ }
+});
+$('gpxBtn').addEventListener('click',function(){
+ var pts=trackLL.length?trackLL:track.map(function(p,i){return{lat:loc.lat+i*0.0001,lon:loc.lon+i*0.0001}});
+ if(!pts.length){showToast('No track yet — record a flight first.');return}
+ var gpx='<?xml version="1.0"?><gpx version="1.1" creator="Skybound"><trk><trkseg>'+pts.map(function(p){return '<trkpt lat="'+p.lat+'" lon="'+p.lon+'"></trkpt>'}).join('')+'</trkseg></trk></gpx>';
+ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'})); a.download='skybound-flight.gpx'; a.click(); showToast('GPX exported.');
+});
+function copyCode(){var i=$('liveLink'); i.select(); try{navigator.clipboard.writeText(i.value)}catch(e){} $('copyMsg').textContent='Code copied — family can enter it once the v2 relay is on; today, share the Skybound link itself for live weather at their location.'}
+function showSOS(){ $('sosMsg').textContent='SOS: this page cannot send alerts — no alert was sent. In an emergency call 911 and share your location from your phone.'; showToast('SOS — no alert sent from this page.') }
+$('liveLink').value='SB-'+Math.random().toString(36).slice(2,6).toUpperCase();
+// Real device GPS
+var gpsWatch=null,homeLL=null;
+function brgTo(a,b,c,d){var y=Math.sin((d-b)*D2R)*Math.cos(c*D2R);var x=Math.cos(a*D2R)*Math.sin(c*D2R)-Math.sin(a*D2R)*Math.cos(c*D2R)*Math.cos((d-b)*D2R);return (Math.atan2(y,x)/D2R+360)%360}
+$('realGpsToggle').addEventListener('change',function(e){
+ R.realGps=e.target.checked;
+ if(R.realGps){
+   if(!navigator.geolocation){showToast('No geolocation on this device — real GPS unavailable, demo flight still works.');e.target.checked=false;R.realGps=false;return}
+   gpsWatch=navigator.geolocation.watchPosition(function(pos){
+     var la=pos.coords.latitude,lo=pos.coords.longitude; trackLL.push({lat:la,lon:lo});
+     if(flying&&!homeLL){homeLL=[la,lo];showToast('Real GPS: home pinned at takeoff — '+la.toFixed(4)+', '+lo.toFixed(4)+'.')}
+     if(homeLL&&(flying||R.active)){ R.active=true;R.gps=true; R.distMi=distMi(la,lo,homeLL[0],homeLL[1]); R.bearing=brgTo(la,lo,homeLL[0],homeLL[1]);
+       if(pos.coords.heading!=null&&!isNaN(pos.coords.heading))R.heading=pos.coords.heading;
+       if(pos.coords.speed!=null&&pos.coords.speed>=0){R.gs=pos.coords.speed*2.237;$('insSpd').textContent=Math.round(R.gs)}
+       if(pos.coords.altitude!=null){var altFt=pos.coords.altitude*3.281;$('insAlt').textContent=Math.round(altFt).toLocaleString(); if(liveWx)$('insAgl').textContent=Math.max(0,Math.round(altFt-liveWx.elevFt)).toLocaleString()}
+       updateRTH(); }
+   },function(err){showToast('Real GPS error: '+err.message)},{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+   showToast('Real device GPS on — fly with REC and Return-to-Home follows your actual position.');
+ } else { if(gpsWatch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(gpsWatch); gpsWatch=null; homeLL=null; }
+});
+// ---------- Maintenance counters (editable, start at zero) ----------
+function syncMaint(){
+ [['mtPlug',25,'hrs'],['mtBelt',100,'hrs'],['mtWing',12,'months'],['mtReserve',6,'months']].forEach(function(cfg){
+   var used=parseFloat($(cfg[0]).value)||0, total=cfg[1], unit=cfg[2];
+   var pct=Math.max(0,Math.min(100,used/total*100));
+   var bar=$(cfg[0]+'Bar'); bar.style.width=pct+'%'; bar.style.background=used>=total?'var(--red)':pct>=75?'var(--amber)':'var(--green)';
+   $(cfg[0]+'Txt').innerHTML=used>=total?('<strong>Due now</strong> — '+used+' / '+total+' '+unit):(used+' / '+total+' '+unit+' — due in '+(total-used)+' '+unit);
+ });
+}
+['mtPlug','mtBelt','mtWing','mtReserve'].forEach(function(id){$(id).addEventListener('input',syncMaint)});
+
+// ---------- Fullscreen + screen wake lock ----------
+var wakeLock=null;
+async function lockWake(){try{if('wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');}}catch(e){/* unsupported (e.g. iOS Safari) - degrade silently */}}
+function unlockWake(){try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof flying!=='undefined'&&flying)lockWake()});
+function enterCockpitFS(){document.body.classList.add('cockpit-fs');lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement){document.documentElement.requestFullscreen().catch(function(){})}}
+function exitCockpitFS(){document.body.classList.remove('cockpit-fs');unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}
+function toggleFlyFS(){var on=document.body.classList.toggle('cockpit-fs');if(on){lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(function(){})}else{if(!(typeof flying!=='undefined'&&flying))unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}}
+function toggleMapFS(){var box=document.querySelector('.mapbox');if(!box)return;if(document.fullscreenElement){document.exitFullscreen();return}box.classList.add('fs');if(box.requestFullscreen){box.requestFullscreen().catch(function(){showToast('Fullscreen API not available here - the map is expanded in-page instead.')})}setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},350)}
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement){var b=document.querySelector('.mapbox.fs');if(b)b.classList.remove('fs')}if(typeof leafMap!=='undefined'&&leafMap)setTimeout(function(){leafMap.invalidateSize()},120)});
+// ---------- On-device persistence: hangar, checklist, logbook ----------
+function renderLogbook(){var lb=SB_STORE.get('logbook',[]);if(!Array.isArray(lb)||!lb.length)return;sessionFlights=lb.length;$('logTotal').innerHTML=lb.length+' <small>flight(s) logged on this device</small>';$('logDetail').textContent='Flights recorded with REC are saved on this device and listed below. Export the last track as GPX from the Fly tab after landing.';$('recentFlights').innerHTML=lb.slice(0,10).map(function(f){return '<div class="factor"><span><strong>'+escapeHtml(f.where||'Flight')+'</strong><br><span class="muted">'+escapeHtml(f.when||'')+' \u00b7 Duration '+escapeHtml(f.dur||'')+' \u00b7 '+escapeHtml(f.mode||'')+'</span></span><span class="badge b-go">LOGGED</span></div>'}).join('')}
+(function(){
+ var hg=SB_STORE.get('hangar',null);
+ if(hg){if(hg.name!=null)$('hgName').value=hg.name;if(hg.tank!=null)$('hgTank').value=hg.tank;if(hg.burn!=null)$('hgBurn').value=hg.burn;if(hg.cruise!=null)$('hgCruise').value=hg.cruise;if(hg.reserve!=null){$('hgReserve').value=hg.reserve;$('reserveSel').value=hg.reserve}if(hg.mt){['mtPlug','mtBelt','mtWing','mtReserve'].forEach(function(id,i){if(hg.mt[i]!=null)$(id).value=hg.mt[i]})}if(hg.fuelStart!=null)$('fuelStart').value=hg.fuelStart;}
+ function saveHangar(){SB_STORE.set('hangar',{name:$('hgName').value,tank:$('hgTank').value,burn:$('hgBurn').value,cruise:$('hgCruise').value,reserve:$('hgReserve').value,mt:[$('mtPlug').value,$('mtBelt').value,$('mtWing').value,$('mtReserve').value],fuelStart:$('fuelStart').value});}
+ ['hgName','hgTank','hgBurn','hgCruise','mtPlug','mtBelt','mtWing','mtReserve','fuelStart'].forEach(function(id){$(id).addEventListener('input',saveHangar)});
+ $('hgReserve').addEventListener('change',saveHangar);$('reserveSel').addEventListener('change',saveHangar);
+ var ck=SB_STORE.get('checklist',null);
+ var boxes=document.querySelectorAll('#checklist input[type=checkbox]');
+ boxes.forEach(function(b,i){if(ck&&ck[i])b.checked=true;b.addEventListener('change',function(){var arr=[];boxes.forEach(function(x){arr.push(x.checked)});SB_STORE.set('checklist',arr)})});
+ window._sbSaveFlight=function(entry){var arr=SB_STORE.get('logbook',[]);if(!Array.isArray(arr))arr=[];arr.unshift(entry);SB_STORE.set('logbook',arr.slice(0,200))};
+ renderLogbook();
+})();
+// ---------- Init ----------
+syncProfileTxt(); syncMaint(); updateRTH(); initLocation();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
