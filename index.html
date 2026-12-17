@@ -2001,7 +2001,15 @@ function ltStop(silent){
  LT.on=false; LT.flightLinked=false; LT.connState='off';
  if(LT.timer){clearInterval(LT.timer);LT.timer=null}
  var c=LT.client; LT.client=null;
- if(c){try{c.publish(ltTopic(),JSON.stringify({ended:true,ts:Date.now()}),{retain:true,qos:0},function(){try{c.end(true)}catch(e){}})}catch(e){try{c.end(true)}catch(e2){}} setTimeout(function(){try{c.end(true)}catch(e){}},1500)}
+ if(c){
+   // The ENDED message goes out at QoS 1 and the socket only closes after the broker's
+   // PUBACK — at QoS 0 with an immediate force-close, the frame could be discarded before
+   // the broker stored it (found in E2E verification: packet written, never delivered).
+   var done=false;
+   var finish=function(){if(done)return;done=true;try{c.end()}catch(e){} setTimeout(function(){try{c.end(true)}catch(e){}},800)};
+   try{c.publish(ltTopic(),JSON.stringify({ended:true,ts:Date.now()}),{retain:true,qos:1},function(){finish()})}catch(e){finish()}
+   setTimeout(finish,3000);
+ }
  ltSetUi(); if(!silent)showToast('Live track sharing stopped.');
 }
 function ltAutoStart(){if(LT.auto&&!LT.on)ltStart(true)}
