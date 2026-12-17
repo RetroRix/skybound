@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v6.4 - hosted build 2026-12-16 - phone-width stacking cleanup: every multi-column grid collapses to one full-width column at 700px and below, winds-aloft entries render as clean single rows, and the map overlay is reduced to one compact place line plus a small bottom-left wind pill -->
+<!-- SKYBOUND PWA v6.5 - hosted build 2026-12-16 - location panel gains its own always-visible ✕ Close button (the header pill is no longer the only way out), Escape closes it too, and the panel auto-closes on every completing action (search select, favorite tap, Near me, Drop pin, Save this place); prior: phone-width stacking cleanup, map overlay slimming, fullscreen exits -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -160,6 +160,10 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
 </div>
 <div class="livebar"><span class="live-dot" id="liveDot"></span><span id="fetchStatus">Live: starting…</span><span>·</span><span id="locCoords">—</span><span id="gpsNote" style="color:var(--amber);font-weight:700"></span><span style="margin-left:auto" class="mono" id="buildVer">Skybound PWA</span></div>
 <div id="locPanel" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px">
+      <span class="muted" style="font-weight:700">📍 Location</span>
+      <button class="btn" id="locCloseBtn" style="min-height:44px;padding:10px 18px" aria-label="Close location panel">✕ Close</button>
+    </div>
     <div class="searchrow">
       <input type="text" id="placeSearch" placeholder="Search any place worldwide — city, airport, field…" aria-label="Search any place worldwide">
       <button class="btn primary" id="searchBtn">Search</button>
@@ -381,7 +385,7 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v6.4-pwa · 2026-12-16 · Live-at-open</span></p>
+<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v6.5-pwa · 2026-12-16 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -393,7 +397,7 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v6.4-pwa · 2026-12-16";
+var BUILD="v6.5-pwa · 2026-12-16";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -440,9 +444,11 @@ function renderFavs(){
 }
 renderFavs();
 $('locBtn').addEventListener('click',function(){var p=$('locPanel');p.hidden=!p.hidden});
+$('locCloseBtn').addEventListener('click',function(){$('locPanel').hidden=true});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('locPanel').hidden=true});
 $('saveFavBtn').addEventListener('click',function(){
  if(userFavs.some(function(f){return Math.abs(f.lat-loc.lat)<0.001&&Math.abs(f.lon-loc.lon)<0.001})){showToast('That place is already in your favorites.');return}
- userFavs.push({name:loc.name,lat:loc.lat,lon:loc.lon}); SB_STORE.set('favs',userFavs); renderFavs(); showToast('Saved to favorites: '+loc.name);
+ userFavs.push({name:loc.name,lat:loc.lat,lon:loc.lon}); SB_STORE.set('favs',userFavs); renderFavs(); showToast('Saved to favorites: '+loc.name); $('locPanel').hidden=true;
 });
 function setLocation(name,lat,lon,load,keepView){
  loc={name:name,lat:lat,lon:lon}; SB_STORE.set('loc',{name:name,lat:lat,lon:lon});
@@ -486,7 +492,7 @@ function renderSearchResults(list){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 $('searchBtn').addEventListener('click',searchPlaces);
 $('placeSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchPlaces()}});
-$('pinBtn').addEventListener('click',function(){var la=parseFloat($('pinLat').value),lo=parseFloat($('pinLon').value);if(isNaN(la)||isNaN(lo)||la<-90||la>90||lo<-180||lo>180){showToast('Enter a valid pin: latitude -90…90, longitude -180…180.');return}setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true);showToast('Pin set — loading live data for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
+$('pinBtn').addEventListener('click',function(){var la=parseFloat($('pinLat').value),lo=parseFloat($('pinLon').value);if(isNaN(la)||isNaN(lo)||la<-90||la>90||lo<-180||lo>180){showToast('Enter a valid pin: latitude -90…90, longitude -180…180.');return}setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true);$('locPanel').hidden=true;showToast('Pin set — loading live data for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
 $('refreshBtn').addEventListener('click',function(){loadAllLive(true);showToast('Refreshing all live feeds for '+loc.name+'…')});
 $('profileSel').addEventListener('change',function(){SB_STORE.set('profile',this.value);if(liveWx)renderVerdict()});
 var _sbProf=SB_STORE.get('profile',null); if(_sbProf&&LIMITS[_sbProf])$('profileSel').value=_sbProf;
@@ -708,7 +714,7 @@ function initLocation(){
 $('gpsBtn').addEventListener('click',function(){
  if(!navigator.geolocation){showToast('No geolocation on this device — search or drop a pin instead.');return}
  var btn=this; btn.textContent='⌖ Locating…';
- navigator.geolocation.getCurrentPosition(async function(pos){ btn.textContent='⌖ Near me'; var la=pos.coords.latitude,lo=pos.coords.longitude; var nm='Near me ('+la.toFixed(3)+', '+lo.toFixed(3)+')'; try{var rev=await nomFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+la+'&lon='+lo+'&zoom=10'); if(rev&&rev.display_name)nm=rev.display_name.split(',').slice(0,3).join(',');}catch(e){} setLocation(nm,la,lo,true); },function(err){btn.textContent='⌖ Near me'; showToast('GPS unavailable: '+err.message);},{timeout:12000,enableHighAccuracy:true});
+ navigator.geolocation.getCurrentPosition(async function(pos){ btn.textContent='⌖ Near me'; var la=pos.coords.latitude,lo=pos.coords.longitude; var nm='Near me ('+la.toFixed(3)+', '+lo.toFixed(3)+')'; try{var rev=await nomFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+la+'&lon='+lo+'&zoom=10'); if(rev&&rev.display_name)nm=rev.display_name.split(',').slice(0,3).join(',');}catch(e){} setLocation(nm,la,lo,true); $('locPanel').hidden=true; },function(err){btn.textContent='⌖ Near me'; showToast('GPS unavailable: '+err.message);},{timeout:12000,enableHighAccuracy:true});
 });
 // ---------- Checklist ----------
 var checks=["Wing laid out & lines clear","Carabiners locked, reserve handle seated","Helmet, radio & gloves on","Fuel, prop & cage checked","Wind streamer checked — final GO decision"];
