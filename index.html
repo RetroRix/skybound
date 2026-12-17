@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v6.5 - hosted build 2026-12-16 - location panel gains its own always-visible ✕ Close button (the header pill is no longer the only way out), Escape closes it too, and the panel auto-closes on every completing action (search select, favorite tap, Near me, Drop pin, Save this place); prior: phone-width stacking cleanup, map overlay slimming, fullscreen exits -->
+<!-- SKYBOUND PWA v7.0 - hosted build 2026-12-16 - Windy-grade weather map (animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet) + Gaggle-grade Fly (preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards); Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved from v6.5 -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -149,6 +149,219 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
  .grid.g2,.grid.g3,.grid.g4{grid-template-columns:1fr!important}
  .grid>*{min-width:0}
 }
+
+/* ===== Skybound v7.0 — Windy-grade map + Gaggle-grade fly ===== */
+/* ---------- MAP ---------- */
+#view-map .mapbox{height:min(76vh,680px);min-height:540px;background:#0a1424}
+@media(max-width:700px){#view-map .mapbox{height:560px;min-height:0}}
+#view-map #leafMap{position:absolute;inset:0;height:100%!important;width:100%;z-index:1;background:#0a1424}
+#view-map #windCv{position:absolute;inset:0;z-index:3;pointer-events:none}
+.mapbox.fs #windCv,.mapbox:fullscreen #windCv{z-index:3}
+.map-top{position:absolute;top:10px;left:10px;right:10px;z-index:950;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.map-top>*{pointer-events:auto}
+.map-loc{display:block;flex:1 1 auto;min-width:0;background:rgba(7,13,26,.86);color:#fff;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:800;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(140,170,220,.25);backdrop-filter:blur(8px)}
+.map-anim{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(7,13,26,.86);border:1px solid rgba(140,170,220,.25);color:#fff;border-radius:12px;padding:9px 13px;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);min-height:44px}
+.map-anim .dot{width:9px;height:9px;border-radius:50%;background:#3ddc74;box-shadow:0 0 7px #3ddc74}
+.map-anim.off .dot{background:#5a6c8a;box-shadow:none}
+.map-cond{position:absolute;top:64px;left:10px;z-index:940;background:rgba(7,13,26,.86);border:1px solid rgba(140,170,220,.25);border-radius:12px;padding:8px 12px;color:#fff;pointer-events:none;backdrop-filter:blur(8px);max-width:calc(100% - 110px)}
+.map-cond .big{font-size:19px;font-weight:800;line-height:1.05}
+.map-cond .big span{font-size:12px;color:#9db1cf;font-weight:600}
+.map-cond .sub{font-size:11.5px;color:#9db1cf;margin-top:2px}
+.map-cond .sub b{color:#fff}
+.map-altbox{position:absolute;left:10px;top:50%;transform:translateY(-56%);z-index:950;background:rgba(7,13,26,.84);border:1px solid rgba(140,170,220,.22);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:5px;backdrop-filter:blur(9px)}
+.map-altbox .cap{font-size:9px;letter-spacing:.12em;color:#6d82a5;text-align:center;font-weight:800;padding:1px 0}
+.map-altbox .abtn{border:0;background:transparent;color:#9db1cf;font-size:11.5px;font-weight:700;border-radius:10px;padding:9px 9px;cursor:pointer;white-space:nowrap;min-height:40px}
+.map-altbox .abtn.on{background:#e8eefb;color:#131a29}
+.map-rail{position:absolute;right:10px;top:50%;transform:translateY(-56%);z-index:950;display:flex;flex-direction:column;gap:5px;background:rgba(7,13,26,.84);border:1px solid rgba(140,170,220,.22);border-radius:16px;padding:6px;backdrop-filter:blur(9px)}
+.map-rail .lbtn{display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;padding:8px 0 7px;border:0;border-radius:11px;background:transparent;color:#9db1cf;font-size:10px;font-weight:700;cursor:pointer;min-height:44px}
+.map-rail .lbtn .ic{font-size:17px;line-height:1}
+.map-rail .lbtn.on{background:#facc15;color:#131a29}
+.map-rail .zbtn{width:56px;height:40px;border:0;border-radius:11px;background:rgba(140,170,220,.14);color:#fff;font-size:19px;font-weight:800;cursor:pointer}
+.map-legend{position:absolute;left:10px;bottom:112px;z-index:940;background:rgba(7,13,26,.86);border:1px solid rgba(140,170,220,.25);border-radius:11px;padding:7px 10px 6px;pointer-events:none;width:172px;color:#fff;backdrop-filter:blur(8px)}
+.map-legend .cap{font-size:10px;font-weight:800;letter-spacing:.08em;color:#9db1cf;margin-bottom:4px}
+.map-legend .bar{height:7px;border-radius:4px;background:linear-gradient(90deg,#2b6cb0,#38b2ac,#48bb78,#ecc94b,#ed8936,#e53e3e,#97266d)}
+.map-legend .ticks{display:flex;justify-content:space-between;font-size:9.5px;color:#6d82a5;margin-top:3px}
+.map-note{position:absolute;left:10px;bottom:112px;z-index:945;background:rgba(69,26,3,.92);border:1px solid #f59e0b;color:#fde68a;border-radius:11px;padding:8px 12px;font-size:12px;font-weight:700;max-width:min(430px,calc(100% - 100px));line-height:1.45}
+.map-note.above-legend{bottom:178px}
+.map-tl{position:absolute;left:0;right:0;bottom:0;z-index:960;background:linear-gradient(180deg,rgba(7,12,24,0),rgba(7,12,24,.78) 30%,rgba(7,12,24,.96));padding:14px 12px calc(8px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:11px;color:#fff}
+#tlPlay{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1px solid rgba(140,170,220,.3);background:#facc15;color:#131a29;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.tl-main{flex:1;min-width:0}
+.tl-when{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+.tl-when b{font-size:16.5px}
+.tl-when span{font-size:12px;color:#9db1cf}
+.tl-when .nowtag{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.08em;color:#131a29;background:#3ddc74;border-radius:6px;padding:2.5px 7px}
+.tl-when .nowtag.future{background:#31456b;color:#9db1cf}
+#timeSlider{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;display:block;padding:0;min-height:0}
+#timeSlider::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#274067,#3d5a8f)}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#facc15;border:3px solid #0d1730;margin-top:-9px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#timeSlider::-moz-range-track{height:6px;border-radius:3px;background:#3d5a8f}
+#timeSlider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#facc15;border:3px solid #0d1730}
+.tl-ticks{position:relative;height:13px}
+.tl-ticks span{position:absolute;transform:translateX(-50%);font-size:10px;color:#6d82a5;white-space:nowrap}
+.map-sheet{position:absolute;left:0;right:0;bottom:0;z-index:980;background:rgba(10,20,40,.97);border-top:1px solid rgba(140,170,220,.25);border-radius:20px 20px 0 0;transform:translateY(106%);transition:transform .34s cubic-bezier(.32,.9,.3,1);max-height:64%;display:flex;flex-direction:column;box-shadow:0 -14px 44px rgba(0,0,0,.5);color:#eef3fb;backdrop-filter:blur(14px)}
+.map-sheet.open{transform:translateY(0)}
+.sheet-head{padding:8px 16px 4px;flex:0 0 auto}
+.sheet-head .grip{width:44px;height:5px;border-radius:3px;background:#3a4f78;margin:0 auto 9px}
+.sheet-head .row{display:flex;align-items:baseline;gap:9px}
+.sheet-head h3{font-size:17px;margin:0;color:#fff}
+.sheet-head .coord{font-size:12px;color:#9db1cf}
+.sheet-head .x{margin-left:auto;font-size:19px;color:#9db1cf;background:none;border:0;cursor:pointer;padding:6px 8px;min-height:40px}
+.sheet-body{overflow-y:auto;padding:2px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.sec-cap{font-size:10.5px;font-weight:800;letter-spacing:.13em;color:#6d82a5;margin:13px 0 7px}
+#meteoCv{width:100%;height:118px;display:block}
+.meteo-key{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:#9db1cf;margin-top:5px}
+.meteo-key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.sheet-aloft-row{display:flex;align-items:center;gap:11px;padding:8px 2px;border-top:1px solid rgba(140,170,220,.1)}
+.sheet-aloft-row:first-of-type{border-top:0}
+.sheet-aloft-row .lv{width:64px;font-size:13px;font-weight:700}
+.sheet-aloft-row .arr{font-size:19px;color:#facc15;width:24px;text-align:center}
+.sheet-aloft-row .dt{font-size:13px;color:#9db1cf;width:88px}
+.sheet-aloft-row .barWrap{flex:1;height:8px;border-radius:4px;background:#1a2a47;overflow:hidden}
+.sheet-aloft-row .barFill{height:100%;border-radius:4px}
+.sheet-aloft-row .sp{width:64px;text-align:right;font-size:14.5px;font-weight:700}
+@media(max-width:700px){.map-cond{top:60px}.map-legend{width:150px;bottom:108px}.map-note{bottom:108px}.map-note.above-legend{bottom:168px}}
+
+/* ---------- FLY (Gaggle-grade) ---------- */
+#cockpitBox{--screen:#0a1424;--panel:#101e36;--panel2:#0d1930;--line2:#1e3355;--ink:#f4f7fc;--mut:#8fa8c8;--yel:#ffd21f;--grn:#2ee06f;--red:#ff5252;--blu:#39c2ff}
+.lbl2{font-size:15px;font-weight:800;letter-spacing:3px;color:var(--mut)}
+.unit{font-size:.38em;font-weight:800;color:var(--mut);letter-spacing:1px}
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:20px;font-weight:900;letter-spacing:1.5px;border:none;cursor:pointer;font-family:inherit}
+/* preflight */
+.pf-head{padding:6px 4px 4px}
+.pf-head h2{font-size:29px;font-weight:900;letter-spacing:1px;margin:0;color:var(--ink)}
+.pf-head .site{color:var(--yel);font-size:18px;font-weight:800;margin-top:5px}
+.pf-wind{margin-top:12px;background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:16px 20px;font-size:20px;font-weight:900;display:flex;justify-content:space-between;align-items:center;color:var(--ink);gap:10px;flex-wrap:wrap}
+.pf-wind span{color:var(--mut);font-size:14px;letter-spacing:2px;font-weight:800}
+.pf-rows{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.pf-row{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;min-height:78px;gap:10px}
+.pf-row .k{font-size:16px;font-weight:800;letter-spacing:2px;color:var(--mut);line-height:1.5}
+.pf-row .v{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.pf-row .v small{font-size:19px;color:var(--mut);font-weight:800}
+.stepper{display:flex;gap:10px;align-items:center}
+.stepper button{width:56px;height:56px;border-radius:16px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font-size:30px;font-weight:900;cursor:pointer;padding:0}
+.stepper .unit2{font-size:19px;color:var(--mut);font-weight:800}
+#fuelStart{width:104px;background:transparent;border:0;color:var(--ink);font-size:40px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;padding:0;min-height:56px;-moz-appearance:textfield;appearance:textfield}
+#fuelStart::-webkit-outer-spin-button,#fuelStart::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#reserveSel{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:14px;font-size:26px;font-weight:900;padding:10px 12px;min-height:56px}
+.pf-pin{margin-top:14px;display:flex;gap:12px;align-items:center;font-size:17px;font-weight:800;line-height:1.4;color:var(--ink)}
+.pf-pin .dot{width:44px;height:44px;flex:none;border-radius:50%;background:rgba(255,210,31,.15);border:2px solid var(--yel);display:flex;align-items:center;justify-content:center;font-size:22px}
+.flychecks{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.flycheck{display:flex;align-items:center;gap:16px;background:var(--panel2);border:1px solid var(--line2);border-radius:16px;padding:0 18px;min-height:58px;font-size:18px;font-weight:800;color:var(--ink);cursor:pointer}
+.flycheck .box{width:38px;height:38px;flex:none;border-radius:50%;background:transparent;border:3px solid var(--line2);color:transparent;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}
+.flycheck.done .box{background:var(--grn);border-color:var(--grn);color:#04140a}
+.flycheck input{position:absolute;opacity:0;width:1px;height:1px}
+.pf-toggles{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+.pf-toggles .check{color:#e2e8f0;border-bottom:1px solid var(--line2)}
+.btn-start{width:100%;margin-top:16px;height:80px;background:var(--grn);color:#04140a;font-size:28px}
+.btn-fs-pre{width:100%;margin-top:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line2);height:52px;font-size:16px;border-radius:16px}
+/* cockpit */
+.statusbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 2px 10px}
+.rec2{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:900;letter-spacing:1px;color:var(--ink)}
+.recdot{width:16px;height:16px;border-radius:50%;background:var(--red);box-shadow:0 0 0 5px rgba(255,82,82,.22);animation:recblink 1.6s infinite}
+@keyframes recblink{0%,100%{opacity:1}50%{opacity:.45}}
+.gpsok{font-size:15px;font-weight:800;color:var(--grn);letter-spacing:1px;text-align:right}
+.flymapbox{position:relative;height:252px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:#0c1a2e}
+.flymapbox .lmap{position:absolute;inset:0;background:#0c1a2e}
+.mapchip{position:absolute;z-index:900;background:rgba(6,12,22,.85);border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:15px;font-weight:800;letter-spacing:1px;color:var(--ink);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnr-strip{margin-top:10px;background:#7f1d1d;border:1px solid var(--red);color:#fecaca;border-radius:12px;padding:12px 14px;font-weight:800;line-height:1.5;font-size:16px}
+.zone{padding:12px 6px 8px;border-top:1px solid var(--line2);margin-top:12px}
+.alt-hero .num{font-size:84px;white-space:nowrap;font-weight:900;line-height:.98;letter-spacing:-2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.alt-hero .agl{font-size:29px;font-weight:900;color:var(--yel)}
+.alt-hero .agl small{font-size:16px;letter-spacing:2px;color:var(--mut);font-weight:800}
+.altrow{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.duo{display:flex;border-top:1px solid var(--line2)}
+.duo .cell{flex:1;padding:10px 6px 9px;min-width:0}
+.duo .cell + .cell{border-left:1px solid var(--line2);padding-left:18px}
+.duo .num{font-size:52px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.duo .num.up{color:var(--grn)} .duo .num.dn{color:var(--red)}
+.subbar{display:flex;border-top:1px solid var(--line2);background:var(--panel2);border-radius:0 0 14px 14px}
+.subbar .item{flex:1;text-align:center;padding:9px 4px 11px;min-width:0}
+.subbar .v{font-size:27px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.subbar .k{font-size:12.5px;font-weight:800;letter-spacing:2px;color:var(--mut);margin-top:3px}
+.cockpit-actions{display:flex;gap:12px;padding:14px 0 4px}
+.btn-home{flex:1;height:70px;background:var(--yel);color:#0a1424;font-size:24px}
+.btn-stop{width:96px;height:70px;background:#2a1420;color:#ff8f8f;font-size:17px;border:1px solid #5a2436!important;border-radius:20px}
+.repinrow{display:flex;justify-content:center;margin-top:8px}
+.repinrow button{background:none;border:0;color:var(--mut);font-size:14px;font-weight:700;cursor:pointer;min-height:40px;text-decoration:underline}
+/* head home */
+#flyHH{background:#05090f;border-radius:20px;padding:6px 4px 18px;text-align:center}
+.hh-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 6px 0}
+.hh-top .t{font-size:19px;font-weight:900;letter-spacing:4px;color:var(--yel)}
+.hh-exit{width:52px;height:52px;border-radius:50%;border:2px solid var(--line2);background:var(--panel);color:var(--ink);font-size:24px;font-weight:900;cursor:pointer}
+.hh-dist{font-size:96px;font-weight:900;line-height:.95;letter-spacing:-3px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hh-time .v{font-size:64px;font-weight:900;line-height:1;color:var(--yel);font-variant-numeric:tabular-nums}
+.hh-fuel{max-width:420px;margin:16px auto 0;background:var(--panel);border:1px solid var(--line2);border-radius:22px;padding:14px 20px 16px}
+.hh-verdict{font-size:31px;white-space:nowrap;font-weight:900;letter-spacing:1px;color:var(--grn)}
+.hh-fuelbar{height:26px;border-radius:13px;background:#233754;margin:14px 0 12px;position:relative;overflow:hidden}
+.hh-fuelbar .fill{position:absolute;top:0;bottom:0;left:0;background:var(--grn);border-radius:13px;transition:width .5s}
+.hh-fuelbar .tick{position:absolute;top:-2px;bottom:-2px;width:5px;background:#fff;border-radius:2px}
+.hh-fuel .amt{font-size:28px;font-weight:900;color:var(--ink)}
+.hh-fuel .amt span{color:var(--mut);font-size:16px;font-weight:800}
+.hh-eta{margin-top:14px;font-size:19px;font-weight:800;letter-spacing:.5px;line-height:1.55;color:var(--ink)}
+.hh-eta span{color:var(--mut)}
+/* debrief */
+.db-head{padding:6px 4px 2px}
+.db-head h2{font-size:28px;font-weight:900;letter-spacing:1px;color:var(--grn);margin:0}
+.db-head .site{font-size:17px;font-weight:800;color:var(--ink);margin-top:5px}
+.db-head .site span{color:var(--mut)}
+.db-stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-top:14px}
+.db-stats .cell{padding:10px 8px 9px;min-width:0}
+.db-stats .cell:nth-child(even){border-left:1px solid var(--line2)}
+.db-stats .cell:nth-child(n+3){border-top:1px solid var(--line2)}
+.db-stats .v{font-size:40px;font-weight:900;line-height:1.02;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.replay{display:flex;align-items:center;gap:16px;padding:14px 2px 4px}
+.playbtn{width:60px;height:60px;flex:none;border-radius:50%;background:var(--yel);color:#0a1424;font-size:25px;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;padding:0}
+.scrub2{flex:1;min-width:0}
+.scrub2 input[type=range]{width:100%;accent-color:var(--yel)}
+.scrub2 .times{display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
+.logcard{margin-top:12px;background:var(--panel);border:1px solid var(--grn);border-radius:18px;padding:13px 20px}
+.logcard .t{font-size:19px;font-weight:900;color:var(--grn);letter-spacing:1px}
+.logcard .d{font-size:17px;font-weight:700;line-height:1.55;margin-top:5px;color:var(--ink)}
+.logcard .d span{color:var(--mut)}
+.db-actions{display:flex;gap:12px;padding:14px 0 4px}
+.btn-ghost{flex:1;height:62px;background:var(--panel);color:var(--ink);font-size:18px;border:1px solid var(--line2)!important}
+.btn-done{flex:1;height:62px;background:var(--yel);color:#0a1424;font-size:21px}
+/* logbook cards (Hangar) */
+.lb-card{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:15px 18px 13px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.lb-date{flex:none;width:58px;text-align:center}
+.lb-date .m{font-size:14px;font-weight:900;letter-spacing:2px;color:var(--accent)}
+.lb-date .d{font-size:33px;font-weight:900;line-height:1.05}
+.lb-main{flex:1;min-width:120px}
+.lb-site{font-size:20px;font-weight:900}
+.lb-nums{font-size:16px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.45}
+.lb-nums span{color:var(--muted)}
+.lb-wing{flex:none;font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 11px;text-transform:uppercase}
+body.cockpit-fs #cockpitBox{background:#020617}
+body.cockpit-fs .alt-hero .num{font-size:96px}
+body.cockpit-fs .duo .num{font-size:58px}
+@media(max-width:700px){.alt-hero .num{font-size:72px}.hh-dist{font-size:80px}.hh-time .v{font-size:56px}.pf-wind{font-size:18px}.duo .num{font-size:46px}}
+
+/* ===== v7.0 fix pass: dark-filtered OSM tiles (CARTO now watermarks keyless tiles), compact rail, preflight stepper fit, cockpit fs sizing ===== */
+.sb-dark-tiles{filter:brightness(.6) contrast(1.07) saturate(.7)}
+#view-map .leaflet-control-attribution{background:rgba(7,13,26,.72);color:#8fa8c8;font-size:9px;padding:1px 5px}
+#view-map .leaflet-control-attribution a{color:#8fa8c8}
+#view-map .leaflet-bottom{bottom:104px}
+#view-map .leaflet-right{right:86px}
+.map-top{right:88px}
+.map-rail{gap:4px;padding:5px;top:46%}
+.map-rail .lbtn{min-height:42px;padding:5px 0 4px;font-size:9.5px}
+.map-rail .lbtn .ic{font-size:15px}
+.map-rail .zbtn{height:36px;font-size:17px}
+.map-altbox .abtn{min-height:38px;padding:7px 9px}
+.pf-row{flex-wrap:wrap}
+.stepper{gap:8px}
+.stepper button{width:50px;height:50px;font-size:26px}
+#fuelStart{width:86px;font-size:36px}
+.stepper .unit2{font-size:16px}
+.duo .num{white-space:normal}
+.alt-hero .num{font-size:78px}
+body.cockpit-fs .alt-hero .num{font-size:88px}
+body.cockpit-fs .duo .num{font-size:52px}
+.statusbar{flex-wrap:nowrap}
+.rec2{white-space:nowrap;flex:0 0 auto}
+.gpsok{white-space:nowrap}
+#fsBtnFly{flex:0 0 auto;padding:8px 12px;font-size:13px;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -227,16 +440,64 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
 </section>
 
 <section id="view-map" class="view">
-  <h2 class="disp" style="font-size:34px;margin:4px 0">Weather Map — the Windy brain, low altitude</h2><p class="muted">Real map, surface to 3,000 ft. Wind arrows show direction and speed from the live forecast grid for the selected hour and altitude; Radar and Satellite are live RainViewer layers. Tap the map to drop a pin on that exact spot.</p>
-  <div class="chips" id="layerChips">
-    <button class="chip on" data-layer="Wind">🌬 Wind</button><button class="chip" data-layer="Radar">🌧 Radar</button><button class="chip" data-layer="Satellite">🛰 Satellite</button>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 8px;flex-wrap:wrap">
+    <h2 class="disp" style="font-size:26px;margin:0">Weather Map</h2>
+    <button class="btn" id="fsBtnMap" onclick="toggleMapFS()">⛶ Full-screen map</button>
   </div>
-  <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn" id="fsBtnMap" onclick="toggleMapFS()">⛶ Full-screen map</button></div>
-  <div class="mapbox"><div id="leafMap"></div><div class="map-overlay"><span id="mapLoc">—</span></div><span class="map-wind-pill" id="mapLayerLabel">WIND · SURFACE · LIVE</span><button id="mapExitFs" class="map-exit" hidden onclick="exitMapFS()">✕ Exit</button></div>
-  <div class="grid g2" style="margin-top:14px">
-    <div class="card"><h3>Time — next 48 hours (live hourly)</h3><input type="range" min="0" max="48" value="0" id="timeSlider"><p class="mono" id="timeLabel">Live hour +0h</p><h3 style="margin-top:18px">Altitude</h3><input type="range" min="0" max="3000" step="500" value="0" id="altSlider"><p class="mono" id="altLabel">Surface</p></div>
-    <div class="card"><h3>Meteogram — this exact spot (live)</h3><p>Wind, gust, temp &amp; cloud for the next 24h at your pin, from the live hourly feed.</p><svg id="metroSvg" viewBox="0 0 520 140" style="width:100%"></svg><p id="metroTxt" class="muted">Loading…</p><p><strong>Verdict for this pin (live):</strong> <span id="metroVerdict"><span class="badge b-warn">LOADING</span></span></p></div>
+  <div class="mapbox" id="mapBox">
+    <div id="leafMap"></div>
+    <canvas id="windCv"></canvas>
+    <div class="map-top">
+      <span class="map-loc" id="mapLoc">—</span>
+      <button class="map-anim" id="animToggle" aria-pressed="true" title="Toggle wind animation"><span class="dot"></span><span id="animLbl">Animation ON</span></button>
+    </div>
+    <div class="map-cond" id="mapCond"><div class="big">—</div><div class="sub">Loading the live forecast grid…</div></div>
+    <div class="map-altbox" id="altBox"><div class="cap">ALT AGL</div>
+      <button class="abtn on" data-alt="0">Surface</button>
+      <button class="abtn" data-alt="1">1,000 ft</button>
+      <button class="abtn" data-alt="2">2,000 ft</button>
+      <button class="abtn" data-alt="3">3,000 ft</button>
+    </div>
+    <div class="map-rail" id="layerRail">
+      <button class="lbtn on" data-layer="wind"><span class="ic">💨</span>Wind</button>
+      <button class="lbtn" data-layer="gusts"><span class="ic">🌬️</span>Gusts</button>
+      <button class="lbtn" data-layer="radar"><span class="ic">📡</span>Radar</button>
+      <button class="lbtn" data-layer="sat"><span class="ic">🛰️</span>Satellite</button>
+      <button class="lbtn" data-layer="clouds"><span class="ic">☁️</span>Clouds</button>
+      <button class="lbtn" data-layer="rain"><span class="ic">🌧️</span>Rain</button>
+      <button class="lbtn" data-layer="temp"><span class="ic">🌡️</span>Temp</button>
+      <button class="lbtn" data-layer="cape"><span class="ic">⚡</span>CAPE</button>
+      <button class="zbtn" id="zoomIn" aria-label="Zoom in">+</button>
+      <button class="zbtn" id="zoomOut" aria-label="Zoom out">−</button>
+    </div>
+    <div class="map-legend" id="mapLegend"><div class="cap" id="legCap">WIND · MPH</div><div class="bar" id="legBar"></div><div class="ticks" id="legTicks"><span>0</span><span>10</span><span>20</span><span>30+</span></div></div>
+    <div class="map-note" id="mapNote" hidden></div>
+    <button id="mapExitFs" class="map-exit" hidden onclick="exitMapFS()">✕ Exit</button>
+    <div class="map-tl">
+      <button id="tlPlay" aria-label="Play the 48-hour forecast">▶</button>
+      <div class="tl-main">
+        <div class="tl-when"><b id="tlDay">—</b><span id="tlTime">—</span><span class="nowtag" id="tlNowTag">NOW</span></div>
+        <input type="range" id="timeSlider" min="0" max="47" step="1" value="0" aria-label="Forecast hour, next 48 hours">
+        <div class="tl-ticks" id="tlTicks"></div>
+      </div>
+    </div>
+    <div class="map-sheet" id="spotSheet" aria-hidden="true">
+      <div class="sheet-head">
+        <div class="grip"></div>
+        <div class="row"><h3 id="sheetTitle">Spot</h3><span class="coord" id="sheetCoord">—</span><button class="x" id="sheetX" aria-label="Close spot details">✕</button></div>
+      </div>
+      <div class="sheet-body">
+        <div class="sec-cap">NEXT 48 HOURS · WIND / GUST / TEMP / CLOUD</div>
+        <canvas id="meteoCv"></canvas>
+        <div class="meteo-key"><span><i style="background:#ffd21f"></i>Wind mph</span><span><i style="background:#ff9f43"></i>Gusts</span><span><i style="background:#7fd4ff"></i>Temp °F</span><span><i style="background:#5a6f96"></i>Cloud %</span></div>
+        <div class="sec-cap">WINDS ALOFT · THIS SPOT · <span id="aloftWhen">—</span></div>
+        <div id="sheetAloft"></div>
+        <button class="btn primary" id="sheetUse" style="width:100%;margin-top:14px">📍 Use this spot as my location</button>
+        <p class="muted" id="sheetNote" style="font-size:12px;margin:8px 0 0"></p>
+      </div>
+    </div>
   </div>
+  <p class="muted" style="font-size:13px">Tap any spot on the map for its 48-hour meteogram and winds aloft — the map stays visible above the sheet. Wind field: one live Open-Meteo forecast grid (5×5 around your location) with real pressure-level winds — 950 / 925 / 850 hPa drive the 1,000 / 2,000 / 3,000 ft levels; if pressure-level data is ever unavailable for an area, the map says so and shows surface only — it never invents aloft winds. Radar &amp; satellite: RainViewer live.</p>
 </section>
 
 <section id="view-brief" class="view">
@@ -253,102 +514,109 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
   </div>
 </section>
 <section id="view-fly" class="view">
-  <h2 class="disp" style="font-size:34px;margin:4px 0">Fly — cockpit, glove-friendly</h2><p class="muted">Huge numbers, high contrast for sun. Tick “Real device GPS” and hit REC — Return-to-Home then runs on your phone’s actual GPS. Demo REC (without real GPS) simulates a flight so you can rehearse the panel on the ground. Missing GPS/wind shows — , never a fake zero.</p>
   <div class="cockpit" id="cockpitBox">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px"><span class="mono" id="flyClock">⏺ READY</span><span class="mono" id="homeStatus">HOME: NOT SET — PINS AT TAKEOFF</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="recBtnTop" style="min-height:48px;padding:10px 18px;font-weight:900" onclick="document.getElementById('recBtn').click()">● REC</button><button class="btn" id="fsBtnFly" style="min-height:48px" onclick="toggleFlyFS()">⛶ Full screen</button></span></div>
-    <div class="grid g4 dimmer" style="margin-top:14px">
-      <div class="instr"><span>GPS Altitude</span><b id="insAlt">—</b><span>ft MSL</span></div>
-      <div class="instr"><span>AGL (est.)</span><b id="insAgl">—</b><span>ft</span></div>
-      <div class="instr"><span>Ground Speed</span><b id="insSpd">—</b><span>mph</span></div>
-      <div class="instr"><span>Vario / Climb</span><b id="insVario">—</b><span>ft/min</span></div>
-    </div>
-    
-<div class="grid g3 dimmer" style="margin-top:12px">
-      <div class="instr"><span>Return Home</span><b id="insHome" style="font-size:28px">—</b><span id="insHomeSub">Start REC to calculate</span></div>
-      <div class="instr"><span>Wind Aloft (live)</span><b id="insWind" style="font-size:28px">—</b><span>From live forecast</span></div>
-      <div class="instr"><span>Flight Time</span><b id="insTime" style="font-size:28px">00:00</b><span>Auto takeoff detection on</span></div>
-    </div>
-    
-<div class="dimmer" style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px 14px;margin-top:12px">
-      <label style="color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:.05em">FUEL AT TAKEOFF (GAL)<br><input type="number" id="fuelStart" value="4.0" step="0.1" min="0" max="4.5" style="background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;width:110px;margin-top:4px"></label>
-      <label style="color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:.05em">RESERVE ON LANDING<br><select id="reserveSel" style="background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;margin-top:4px"><option value="15">15 min</option><option value="30" selected>30 min (default)</option><option value="45">45 min</option><option value="60">60 min</option></select></label>
-      <p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.5;flex:1;min-width:200px">Aircraft profile (Hangar): <strong style="color:#fff" id="acProfileTxt">—</strong><br><span id="flyWindTxt">Wind: loads with the weather feed.</span></p>
-      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="realGpsToggle"><span><strong>Real device GPS</strong><br><span style="color:#94a3b8;font-size:12px">Alt, speed, heading &amp; Get Home from this device</span></span></label>
-      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="gpsToggle" checked><span><strong>GPS + wind data (demo)</strong><br><span style="color:#94a3b8;font-size:12px">Demo data — off shows the no-data state</span></span></label>
+
+    <!-- ===== PREFLIGHT ===== -->
+    <div id="flyPre">
+      <div class="pf-head"><h2>READY TO FLY</h2><div class="site" id="pfSite">⌂ —</div></div>
+      <div class="pf-wind"><span>WIND NOW</span><b id="pfWind">—</b></div>
+      <div class="pf-rows">
+        <div class="pf-row"><div class="k">FUEL<br>LOADED</div>
+          <div class="stepper"><button id="fuelMinus" aria-label="Less fuel">−</button><input type="number" id="fuelStart" value="4.0" step="0.1" min="0" max="4.5" aria-label="Fuel at takeoff, gallons"><span class="unit2">GAL</span><button id="fuelPlus" aria-label="More fuel">+</button></div>
+        </div>
+        <div class="pf-row"><div class="k">RESERVE</div>
+          <select id="reserveSel" aria-label="Reserve on landing"><option value="15">15 MIN</option><option value="30" selected>30 MIN</option><option value="45">45 MIN</option><option value="60">60 MIN</option></select>
+        </div>
+        <div class="pf-row"><div class="k">ENDURANCE</div><div class="v" id="pfEndurance">—</div></div>
+      </div>
+      <div class="pf-pin"><div class="dot">⌂</div><div>HOME PINS AT TAKEOFF,<br>THE MOMENT YOU LIFT OFF</div></div>
+      <div class="flychecks" id="flyChecks"></div>
+      <div class="pf-toggles">
+        <label class="check" style="border:0"><input type="checkbox" id="realGpsToggle"><span><strong>Real device GPS</strong><br><span style="color:#94a3b8;font-size:12px">Altitude, speed, heading &amp; Get Home from this device</span></span></label>
+        <label class="check" style="border:0"><input type="checkbox" id="gpsToggle" checked><span><strong>GPS + wind data (demo)</strong><br><span style="color:#94a3b8;font-size:12px">Demo flight without real GPS — rehearses the cockpit on the ground. Off shows the honest no-data state</span></span></label>
+      </div>
+      <p style="margin:12px 0 0;color:#94a3b8;font-size:13px;line-height:1.5">Aircraft profile (Hangar): <strong style="color:#fff" id="acProfileTxt">—</strong></p>
+      <button class="bigbtn btn-start" id="startBtn">▶&nbsp; START FLIGHT</button>
+      <button class="bigbtn btn-fs-pre" id="fsBtnPre" onclick="toggleFlyFS()">⛶ Full screen</button>
+      <p id="recMsg" style="margin:12px 0 0;color:#cbd5e1;line-height:1.6;font-size:14px"><strong style="color:#fff">One tap records everything:</strong> track, altitude, vario, wind, and a logbook entry on landing. Missing GPS/wind shows — , never a fake zero.</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn red" onclick="showSOS()">SOS — Share My Location</button><span id="sosMsg" style="color:#fca5a5;font-size:14px"></span></div>
     </div>
 
-    <div class="rth nodata" id="rthPanel">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <h3 class="disp" style="font-size:24px">🏠 GET HOME</h3>
-        <span class="badge" id="rthStateBadge" style="background:#334155;color:#e2e8f0;font-size:13px;padding:8px 12px">STANDBY — HOME PINS AT TAKEOFF</span>
+    <!-- ===== COCKPIT ===== -->
+    <div id="flyCockpit" hidden>
+      <div class="statusbar">
+        <div class="rec2"><span class="recdot"></span><span id="flyClock">REC 00:00</span></div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="gpsok" id="gpsState">GPS —</span><button class="btn" id="fsBtnFly" style="min-height:44px" onclick="toggleFlyFS()">⛶ Full screen</button></div>
       </div>
-      <div class="rth-stack">
-        <div style="text-align:center">
-          <svg viewBox="0 0 200 200" style="width:190px;max-width:70vw" role="img" aria-label="Compass arrow to home">
-            <circle cx="100" cy="100" r="94" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-            <text x="100" y="24" fill="#facc15" font-size="15" font-weight="800" text-anchor="middle">N</text>
-            <text x="182" y="105" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">E</text>
-            <text x="100" y="190" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">S</text>
-            <text x="18" y="105" fill="#94a3b8" font-size="13" font-weight="700" text-anchor="middle">W</text>
-            <g id="rthHdgG"><line x1="100" y1="100" x2="100" y2="18" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4"/><polygon points="100,12 105,26 95,26" fill="#38bdf8"/></g>
-            <g id="rthArrowG"><polygon points="100,30 118,112 100,94 82,112" fill="#facc15" stroke="#854d0e" stroke-width="1.5"/></g>
-            <circle cx="100" cy="100" r="7" fill="#fff"/>
-          </svg>
-          <div class="lbl">Bearing</div><div class="big hh-grow" id="rthBearing" style="font-size:44px">—</div>
-          <div style="color:#cbd5e1;font-size:15px;margin-top:4px" id="rthHdgTxt">HDG —</div>
-          <div class="lbl" style="margin-top:12px">Distance</div><div class="big hh-grow" id="rthDist" style="font-size:44px">—</div>
-        </div>
-        <div>
-          <div class="lbl">Time home</div>
-          <div class="big hh-grow" id="rthTimeWind" style="font-size:56px;color:#facc15">—</div>
-          <div class="tile-tag">Wind-corrected</div>
-          <div class="tile-line">At ground speed: <strong id="rthTimeGS">—</strong></div>
-          <div class="tile-line" id="rthETA">—</div>
-          <div class="tile-line" id="rthLight" style="margin-top:2px">—</div>
-          <div class="tile-line">Turn home: <strong id="rthTurn">—</strong></div>
-        </div>
-        <div>
-          <div class="lbl">Fuel left</div>
-          <div class="big hh-grow" id="rthFuelRem" style="font-size:48px">—</div>
-          <div class="fuelbar" id="rthFuelBarWrap"><i id="rthFuelBar" style="width:0%"></i><span class="fuelneedmark" id="rthFuelMark" style="left:50%"></span></div>
-          <div id="rthFuelVerdict" style="margin-top:12px;font-weight:900;font-size:38px;line-height:1.1;color:#94a3b8">—</div>
-          <div class="tile-line">Needed to get home: <strong id="rthFuelNeed">—</strong></div>
-          <div class="tile-line">Reserve (<span id="rthReserveTxt">30</span> min): <strong id="rthReserveGal">—</strong></div>
-          <div class="tile-line">Endurance: <strong id="rthEndurance">—</strong></div>
-        </div>
+      <div class="flymapbox">
+        <div id="flyMap" class="lmap"></div>
+        <span class="mapchip" style="left:12px;top:10px" id="homeStatus">⌂ HOME —</span>
+        <span class="mapchip" style="right:12px;bottom:10px" id="insWind">WIND —</span>
       </div>
-      <div style="margin-top:16px;background:#020617;border:1px solid #1e293b;border-radius:14px;padding:10px">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="lbl">Range ring</span><span style="color:#facc15;font-weight:800;font-size:13px" id="ringLabel">Ring: —</span></div>
-        <svg id="rthRingSvg" viewBox="0 0 320 200" style="width:100%;height:200px" role="img" aria-label="Range ring map centred on home">
-          <circle id="ringCircle" cx="160" cy="100" r="60" fill="rgba(34,197,94,.10)" stroke="#22c55e" stroke-width="2" stroke-dasharray="7 5"/>
-          <circle cx="160" cy="100" r="6" fill="#facc15"/>
-          <text x="160" y="88" fill="#facc15" font-size="11" font-weight="800" text-anchor="middle">★ HOME</text>
-          <g id="acDotG"><circle id="acDot" cx="160" cy="100" r="7" fill="#38bdf8" stroke="#fff" stroke-width="2"/><text id="acDotTxt" x="160" y="122" fill="#7dd3fc" font-size="11" font-weight="800" text-anchor="middle">YOU</text></g>
-          <text id="ringStateTxt" x="160" y="192" fill="#94a3b8" font-size="11" text-anchor="middle">Start REC or pick a preview — the ring draws from live fuel + wind</text>
-        </svg>
-        <div class="pnr" id="pnrBanner" style="display:none">⛔ PAST THE POINT OF NO RETURN — with your reserve intact. Head home <em>now</em> on the arrow, or pick a safe field below and land out. Do not fly further out.</div>
+      <div class="pnr-strip" id="pnrStrip" hidden>⛔ PAST THE POINT OF NO RETURN — with your reserve intact. Head home <em>now</em>, or pick a safe field and land out. Do not fly further out.</div>
+      <div class="zone alt-hero">
+        <div class="lbl2">ALTITUDE</div>
+        <div class="altrow"><div class="num"><span id="insAlt">—</span><span class="unit"> FT</span></div><div class="agl"><span id="insAgl">—</span> <small>FT AGL</small></div></div>
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
-        <button class="btn primary" id="headHomeBtn" style="font-size:17px;padding:14px 22px" onclick="toggleHeadHome()">🏠 HEAD HOME — ENLARGE</button>
-        <button class="btn" onclick="repinHome()">⌖ Re-pin Home here</button>
-        <span style="color:#94a3b8;font-size:12px">Ground previews:</span>
-        <button class="scen" onclick="previewRTH('near')">Near · plenty</button>
-        <button class="scen" onclick="previewRTH('tight')">Far · tight</button>
-        <button class="scen" onclick="previewRTH('pnr')">Point of no return</button>
-        <button class="scen" onclick="clearPreview()">Clear preview</button>
+      <div class="duo">
+        <div class="cell"><div class="lbl2">GROUND SPEED</div><div class="num"><span id="insSpd">—</span><span class="unit"> MPH</span></div></div>
+        <div class="cell"><div class="lbl2">VARIO</div><div class="num" id="insVarioWrap"><span id="insVario">—</span><span class="unit"> FPM</span></div></div>
       </div>
-      <details>
-        <summary>How this works</summary>
-        <p id="rthHeadwind">Cruise minus headwind on the home bearing = your real speed home.</p>
-        <p>White tick on the fuel bar = fuel needed to get home <em>plus</em> your reserve. The bar must stay right of the tick.</p>
-        <p>The big TIME HOME number is wind-corrected — cruise minus the live headwind on the home bearing. The ground-speed time flatters you if you’re running downwind — don’t plan on it.</p>
-        <p>Compass: the yellow arrow points home; the dashed line is your nose (your heading).</p>
-        <p id="rthFuelWhy">Enter fuel at preflight, then launch — the verdict updates every second.</p>
-      </details>
+      <div class="subbar">
+        <div class="item"><div class="v" id="insTime">00:00</div><div class="k">AIRBORNE</div></div>
+        <div class="item"><div class="v" id="insHome">—</div><div class="k">TO HOME</div></div>
+        <div class="item"><div class="v" id="sbFuel">—</div><div class="k">FUEL LEFT</div></div>
+      </div>
+      <div class="cockpit-actions">
+        <button class="bigbtn btn-home" id="headHomeBtn" onclick="toggleHeadHome()">⌂&nbsp; HEAD HOME</button>
+        <button class="bigbtn btn-stop" id="stopBtn">■ STOP</button>
+      </div>
+      <div class="repinrow"><button id="repinBtn" onclick="repinHome()">⌖ Re-pin home to where I am now</button></div>
     </div>
 
-    <div class="dimmer" style="display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap"><button class="rec" id="recBtn">REC</button><div><p style="margin:0;color:#cbd5e1;max-width:420px;line-height:1.6" id="recMsg"><strong style="color:#fff">One tap records everything:</strong> track, altitude, vario, wind, logbook entry on landing.</p><button class="btn red" style="margin-top:10px" onclick="showSOS()">SOS — Share My Location</button><p id="sosMsg" style="color:#fca5a5;margin-top:8px"></p></div></div>
-    <canvas id="trackCanvas" class="dimmer" width="1000" height="180" style="width:100%;height:180px;background:#020617;border:1px solid #1e293b;border-radius:14px;margin-top:16px"></canvas>
+    <!-- ===== HEAD HOME ===== -->
+    <div id="flyHH" hidden>
+      <div class="hh-top"><div class="t">HEAD HOME</div><button class="hh-exit" id="hhExit" onclick="toggleHeadHome()" aria-label="Exit Head Home">✕</button></div>
+      <svg id="hhArrowSvg" width="190" height="190" viewBox="0 0 250 250" role="img" aria-label="Arrow pointing home">
+        <g id="hhArrowG"><path d="M125,14 L172,150 L136,132 L136,236 L114,236 L114,132 L78,150 Z" fill="#ffd21f" stroke="#0a1424" stroke-width="4"/></g>
+        <circle cx="125" cy="125" r="13" fill="#05090f"/>
+      </svg>
+      <div class="lbl2" style="letter-spacing:4px" id="hhBearingTxt">HOME · BEARING —</div>
+      <div class="hh-dist"><span id="hhDist">—</span><span class="unit"> MI</span></div>
+      <div class="hh-time"><div class="lbl2">TIME HOME · WIND-CORRECTED</div><div class="v" id="hhTime">—</div></div>
+      <div class="hh-fuel">
+        <div class="hh-verdict" id="hhVerdict">—</div>
+        <div class="hh-fuelbar"><div class="fill" id="hhFuelFill" style="width:0%"></div><div class="tick" id="hhFuelTick" style="left:50%"></div></div>
+        <div class="amt"><span id="hhFuelAmt">—</span> <span id="hhFuelNeedTxt"></span></div>
+      </div>
+      <div class="hh-eta" id="hhEta">—</div>
+      <div class="hh-eta" style="margin-top:2px"><span id="hhLight">—</span></div>
+    </div>
+
+    <!-- ===== DEBRIEF ===== -->
+    <div id="flyDebrief" hidden>
+      <div class="db-head"><h2>✓ FLIGHT COMPLETE</h2><div class="site" id="dbSite">—</div></div>
+      <div class="flymapbox" style="margin-top:12px">
+        <div id="dbMap" class="lmap"></div>
+        <span class="mapchip" style="left:12px;top:10px" id="dbDistChip">— MI FLOWN</span>
+      </div>
+      <div class="db-stats">
+        <div class="cell"><div class="lbl2">MAX ALTITUDE</div><div class="v"><span id="dbMaxAlt">—</span><span class="unit"> FT</span></div></div>
+        <div class="cell"><div class="lbl2">DISTANCE</div><div class="v"><span id="dbDist">—</span><span class="unit"> MI</span></div></div>
+        <div class="cell"><div class="lbl2">DURATION</div><div class="v" id="dbDur">—</div></div>
+        <div class="cell"><div class="lbl2">TOP SPEED</div><div class="v"><span id="dbTopSpd">—</span><span class="unit"> MPH</span></div></div>
+      </div>
+      <div class="replay">
+        <button class="playbtn" id="rpPlay" aria-label="Play track replay">▶</button>
+        <div class="scrub2"><input type="range" id="rpScrub" min="0" max="0" step="1" value="0" aria-label="Replay position"><div class="times"><span id="rpCur">0:00</span><span>REPLAY</span><span id="rpTot">0:00</span></div></div>
+      </div>
+      <div class="logcard"><div class="t">LOGBOOK ✓ SAVED</div><div class="d" id="dbLogLine">—</div></div>
+      <div class="db-actions">
+        <button class="bigbtn btn-ghost" id="dbGpx">EXPORT GPX</button>
+        <button class="bigbtn btn-done" id="dbDone">DONE</button>
+      </div>
+    </div>
+
   </div>
 </section>
 
@@ -385,7 +653,7 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v6.5-pwa · 2026-12-16 · Live-at-open</span></p>
+<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v7.0-pwa · 2026-12-16 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -397,7 +665,7 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v6.5-pwa · 2026-12-16";
+var BUILD="v7.0-pwa · 2026-12-16";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -520,10 +788,8 @@ function failWeatherCards(msg){
  $('weekRows').innerHTML='<tr><td colspan="5" class="muted">7-day ranker unavailable — '+note+'</td></tr>';
  $('sunTimes').innerHTML='Sunrise / sunset unavailable — the live forecast feed failed. <button class="btn" onclick="loadAllLive(true)">Retry</button>';
  $('thermalTxt').textContent='Unavailable — live feed failed'; $('thermalDetail').innerHTML=note;
- $('metroTxt').innerHTML=note; $('metroVerdict').innerHTML='<span class="badge b-no">FEED FAILED</span>';
- $('metroSvg').innerHTML='<text x="8" y="70" fill="currentColor" font-size="13">Meteogram unavailable — live feed failed. Retry above.</text>';
  $('daTxt').innerHTML='Density altitude needs live temperature, pressure and elevation — '+note;
- $('flyWindTxt').textContent='Wind unavailable — feed failed. Get Home shows — for wind-corrected time until it recovers.';
+ var _pfw=$('pfWind'); if(_pfw)_pfw.textContent='—';
  $('heroPill').textContent='● LIVE FETCH FAILED — NO DATA SHOWN FOR FORECAST CARDS';
 }
 function parseOpenMeteo(j){
@@ -588,9 +854,8 @@ function renderVerdict(){
  var w1=wx.aloft[1][1], cruise=acProfile().cruise;
  if(w1==null){ $('homeMath').textContent='Winds aloft are not in the live feed for this hour — return-home math unavailable, do not guess it.'; }
  else { $('homeMath').textContent='At '+cruise+' mph cruise with '+Math.round(w1)+' mph wind at 1,000 ft: out downwind ≈ '+(cruise+w1)+' mph ground speed, home ≈ '+Math.max(0,cruise-w1)+' mph. For a 60-min flight, turn around by about minute '+Math.round(60*Math.max(0,cruise-w1)/(2*cruise))+' — not 30. Live wind updates this math.'; }
- $('metroVerdict').innerHTML='<span class="badge '+(v.cls==='go'?'b-go':v.cls==='caution'?'b-warn':'b-no')+'">'+v.label.toUpperCase()+'</span>';
  $('daTxt').innerHTML='Field elevation (Open-Meteo) '+wx.elevFt.toLocaleString()+' ft · Pressure '+(wx.pressHpa?wx.pressHpa.toFixed(0)+' hPa':'—')+' · Temp '+(wx.tempF!=null?Math.round(wx.tempF)+'°F':'—')+' · <strong>Density altitude ≈ '+(wx.daFt!=null?wx.daFt.toLocaleString()+' ft':'—')+'</strong> computed live. Higher density altitude = longer launch run, weaker climb.';
- $('flyWindTxt').textContent='Live wind aloft for fuel math: '+(wx.aloft[1][1]!=null?Math.round(wx.aloft[1][1])+' mph from '+cardinal(wx.aloft[1][2])+' at 1,000 ft':'—')+' · Sunset '+fmtClock(wx.sunset)+' ('+escapeHtml(wx.timezone||'')+')';
+ var _pfw2=$('pfWind'); if(_pfw2)_pfw2.textContent=(wx.wind!=null?Math.round(wx.wind)+' MPH '+cardinal(wx.windDir):'—')+(wx.gust!=null?' · GUST '+Math.round(wx.gust):'');
 }
 function windowStats(dateStr,fromMin,toMin){
  var hr=liveWx.hourly; if(!hr||!hr.time) return null;
@@ -622,7 +887,7 @@ function renderWeek(){
  $('weekRows').innerHTML=html;
 }
 function renderMeteogram(){
- if(!liveWx) return; var hr=liveWx.hourly, idx=liveWx.hourIdx; if(!hr.time) return;
+ if(!liveWx||!$('metroSvg')) return; var hr=liveWx.hourly, idx=liveWx.hourIdx; if(!hr.time) return;
  var ptsW=[],ptsG=[],labels=[]; var maxV=10;
  for(var k=0;k<24;k++){var i=idx+k; if(i>=hr.time.length)break; var w=hr.wind_speed_10m?hr.wind_speed_10m[i]:null, g=hr.wind_gusts_10m?hr.wind_gusts_10m[i]:null; if(w!=null)maxV=Math.max(maxV,w); if(g!=null)maxV=Math.max(maxV,g); ptsW.push([k,w]); ptsG.push([k,g]);}
  function toPts(arr){return arr.filter(function(p){return p[1]!=null}).map(function(p){return (p[0]/23*520).toFixed(0)+','+(120-(p[1]/maxV*90)).toFixed(0)}).join(' ')}
@@ -697,6 +962,7 @@ async function loadAlerts(){
 function loadAllLive(force){
  setLiveStatus('ok','Live: fetching Open-Meteo, METAR/TAF and NWS for '+loc.name+'…');
  loadOpenMeteo(force); loadMetarTaf(force); loadAlerts();
+ if(typeof loadGrid==='function'&&typeof leafMap!=='undefined'&&leafMap)loadGrid();
 }
 // ---------- Geolocation at open ----------
 function initLocation(){
@@ -719,11 +985,274 @@ $('gpsBtn').addEventListener('click',function(){
 // ---------- Checklist ----------
 var checks=["Wing laid out & lines clear","Carabiners locked, reserve handle seated","Helmet, radio & gloves on","Fuel, prop & cage checked","Wind streamer checked — final GO decision"];
 $('checklist').innerHTML=checks.map(function(c,i){return '<label class="check"><input type="checkbox"><span>'+c+'</span></label>'}).join('');
-// ---------- Map ----------
-$('timeSlider').addEventListener('input',function(e){$('timeLabel').textContent='Live hour +'+e.target.value+'h'+(liveWx&&liveWx.hourly&&liveWx.hourly.time?' — '+(liveWx.hourly.time[Math.min(liveWx.hourly.time.length-1,liveWx.hourIdx+parseInt(e.target.value,10))]||''):'' ); updateMapLabel(); updateArrows()});
-$('altSlider').addEventListener('input',function(e){updateMapLabel(); updateArrows()});
-document.querySelectorAll('#layerChips .chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('#layerChips .chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');ensureMap();applyLayer();updateMapLabel()})});
-function hourWindAt(offset,altFt){
+// ---------- Map (v7.0 — Windy-grade: animated particle field on a live forecast grid) ----------
+// One throttled Open-Meteo request per location: a 5x5 grid, hourly, only the variables the
+// layers need, pressure levels included. Cached per location for 50 min. Never per-point fan-out.
+var leafMap=null,launchMk=null,spotMk=null,rvRadarL=null,rvSatL=null,rvTs=null,washL=null,baseTileL=null,baseTileErrs=0;
+var M={layer:'wind',alt:0,off:0,anim:true,playing:false,playTimer:null,grid:null,gridKey:'',gridTime:0,nowIdx:0,aloftOK:true,spot:null,sheetOpen:false,raf:0};
+var LV_NAMES=['Surface','1,000 ft','2,000 ft','3,000 ft'];
+var DIRS16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function dirName16(d){if(d==null||isNaN(d))return'—';return DIRS16[Math.round(d/22.5)%16]}
+function windColor(s){var stops=[[0,'#2b6cb0'],[5,'#38b2ac'],[10,'#48bb78'],[15,'#ecc94b'],[20,'#ed8936'],[25,'#e53e3e'],[32,'#97266d']];for(var i=1;i<stops.length;i++){if(s<=stops[i][0])return stops[i][1]}return '#97266d'}
+function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function mixMono(stops,t){var seg=Math.min(stops.length-2,Math.floor(t*(stops.length-1))),f=t*(stops.length-1)-seg;var a=hexRgb(stops[seg]),b=hexRgb(stops[seg+1]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
+function layerCfg(){
+ switch(M.layer){
+  case 'gusts': return {key:'wind_gusts_10m',cap:'GUSTS · MPH',grad:'linear-gradient(90deg,#2b6cb0,#38b2ac,#48bb78,#ecc94b,#ed8936,#e53e3e,#97266d)',ticks:['0','15','30','45+'],max:45,alpha:.34};
+  case 'clouds': return {key:'cloud_cover',cap:'CLOUD COVER · %',grad:'linear-gradient(90deg,#101c33,#33507e,#7d94b8,#cfdcee)',ticks:['0','50','100',''],max:100,alpha:.5,mono:['#0d1830','#5f7ba6','#aebfd8','#e8eef7']};
+  case 'rain': return {key:'precipitation_probability',cap:'PRECIP CHANCE · %',grad:'linear-gradient(90deg,#0e2a1a,#1f7a4d,#38b2ac,#2b6cb0)',ticks:['0','50','100',''],max:100,alpha:.45};
+  case 'temp': return {key:'temperature_2m',cap:'TEMPERATURE · °F',grad:'linear-gradient(90deg,#31369e,#2b6cb0,#38b2ac,#ecc94b,#e53e3e)',ticks:['20','45','70','95'],max:95,min:20,alpha:.4};
+  case 'cape': return {key:'cape',cap:'CAPE · J/KG',grad:'linear-gradient(90deg,#12331f,#2f9e44,#ecc94b,#ed8936,#e53e3e)',ticks:['0','1000','2000','3000+'],max:3000,alpha:.4};
+  default: return null;
+ }
+}
+function starIcon(){return L.divIcon({className:'',html:'<div style="font-size:26px;color:#facc15;text-shadow:0 1px 5px #000;text-align:center;line-height:1">★</div>',iconSize:[30,30],iconAnchor:[15,15]})}
+function spotIcon(){return L.divIcon({className:'',html:'<div style="font-size:30px;color:#ffd21f;text-shadow:0 2px 6px #000;text-align:center;line-height:1">📍</div>',iconSize:[32,32],iconAnchor:[16,28]})}
+function ensureMap(){
+ if(leafMap){leafMap.invalidateSize();sizeWindCanvas();return}
+ if(!window.L){var f=$('leafMap'); if(f)f.innerHTML='<p style="color:#fff;padding:96px 16px 16px;line-height:1.6">The map library could not load (connection) — location, verdict and brief still work. Reload to retry the map.</p>'; return}
+ leafMap=L.map('leafMap',{scrollWheelZoom:false,zoomControl:false,attributionControl:true}).setView([loc.lat,loc.lon],9);
+ leafMap.attributionControl.setPrefix(false);
+ baseTileL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,className:'sb-dark-tiles',attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
+ launchMk=L.marker([loc.lat,loc.lon],{icon:starIcon()}).addTo(leafMap);
+ leafMap.on('click',function(e){openSpot(e.latlng.lat,e.latlng.lng)});
+ leafMap.on('moveend zoomend resize',function(){sizeWindCanvas();if(!M.anim)drawStaticArrows();});
+ leafMap.on('movestart zoomstart',function(){var cv=$('windCv');if(cv&&!M.anim){var x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height)}});
+ sizeWindCanvas();
+ loadGrid(); loadRainViewer();
+ startParticleLoop();
+}
+function sizeWindCanvas(){var cv=$('windCv'),box=$('mapBox');if(!cv||!box)return;var w=box.clientWidth,h=box.clientHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cv.style.width=w+'px';cv.style.height=h+'px'}}
+// ----- forecast grid: ONE request, 5x5 points, cached -----
+async function loadGrid(){
+ var key=loc.lat.toFixed(2)+','+loc.lon.toFixed(2);
+ if(M.grid&&M.gridKey===key&&Date.now()-M.gridTime<50*60*1000){refreshField();return}
+ M.gridKey=key;
+ try{
+  var lats=[],lons=[],pts=[];
+  for(var i=0;i<5;i++){for(var j=0;j<5;j++){var la=loc.lat+(i-2)*0.35,lo=loc.lon+(j-2)*0.35;pts.push({lat:la,lon:lo});lats.push(la.toFixed(4));lons.push(lo.toFixed(4))}}
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&current=wind_speed_10m&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,cloud_cover,precipitation_probability,cape,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_850hPa,wind_direction_850hPa&forecast_days=3&timezone=auto&wind_speed_unit=mph&temperature_unit=fahrenheit';
+  var r=await fetchRetry(url,{},16000); var j=await r.json(); if(!Array.isArray(j))j=[j];
+  if(!j.length||!j[0].hourly||!j[0].hourly.time) throw new Error('grid response had no hourly data');
+  j.forEach(function(g,gi){g._lat=pts[gi].lat;g._lon=pts[gi].lon});
+  M.grid={pts:j,lats:[pts[0].lat,pts[5].lat,pts[10].lat,pts[15].lat,pts[20].lat],lons:[pts[0].lon,pts[1].lon,pts[2].lon,pts[3].lon,pts[4].lon],times:j[0].hourly.time,tz:j[0].timezone||''};
+  // now index: closest hour to the grid's own current time
+  var c0=j[0].current; var nowI=0;
+  if(j[0].hourly.time.length){var target=c0&&c0.time?c0.time.slice(0,13):null;var best=1e18;M.grid.times.forEach(function(t,ix){if(target&&t.slice(0,13)===target){nowI=ix;best=0}if(best>0){var d=Math.abs(new Date(t)-new Date());if(d<best){best=d;nowI=ix}}});}
+  M.nowIdx=nowI;
+  M.gridTime=Date.now();
+  M.aloftOK=probeAloft();
+  buildTicks(); refreshField();
+  if(M.sheetOpen&&M.spot)renderSheet();
+ }catch(e){
+  M.grid=null;
+  showMapNote('Live wind grid unavailable ('+e.message+') — the map shows base layers only and the conditions chip uses the point forecast. Tap ↻ Refresh to retry the grid.',false);
+  updateMapLabel();
+ }
+}
+function probeAloft(){
+ if(!M.grid)return false; var c=M.grid.pts[12],h=c.hourly,ix=M.nowIdx;
+ var lv=['wind_speed_950hPa','wind_speed_925hPa','wind_speed_850hPa'];
+ for(var i=0;i<lv.length;i++){if(h[lv[i]]&&h[lv[i]][ix]!=null)return true}
+ return false;
+}
+function hourIdx(){if(!M.grid)return 0;return Math.max(0,Math.min(M.grid.times.length-1,M.nowIdx+M.off))}
+function levelVarNames(alt){
+ if(alt===1)return ['wind_speed_950hPa','wind_direction_950hPa','wind_speed_1000hPa','wind_direction_1000hPa'];
+ if(alt===2)return ['wind_speed_925hPa','wind_direction_925hPa','wind_speed_950hPa','wind_direction_950hPa'];
+ if(alt===3)return ['wind_speed_850hPa','wind_direction_850hPa','wind_speed_925hPa','wind_direction_925hPa'];
+ return ['wind_speed_10m','wind_direction_10m',null,null];
+}
+function ptLevelUV(pt,ix,alt){
+ var v=levelVarNames(alt),h=pt.hourly;
+ var spd=h[v[0]]?h[v[0]][ix]:null,dir=h[v[1]]?h[v[1]][ix]:null;
+ if((spd==null||dir==null)&&v[2]){spd=h[v[2]]?h[v[2]][ix]:null;dir=h[v[3]]?h[v[3]][ix]:null}
+ if(spd==null||dir==null)return null;
+ var r=dir*D2R; return {u:-spd*Math.sin(r),v:-spd*Math.cos(r),spd:spd,dir:dir};
+}
+function gridFrac(lat,lon){
+ var G=M.grid; if(!G)return null;
+ var fx=(lon-G.lons[0])/(G.lons[4]-G.lons[0])*4, fy=(G.lats[0]-lat)/(G.lats[0]-G.lats[4])*4;
+ return {fx:fx,fy:fy};
+}
+function sampleUV(lat,lon,ix,alt){
+ var G=M.grid; if(!G)return null; var f=gridFrac(lat,lon); if(!f)return null;
+ if(f.fx<-0.2||f.fx>4.2||f.fy<-0.2||f.fy>4.2)return null;
+ var x0=Math.max(0,Math.min(3,Math.floor(f.fx))),y0=Math.max(0,Math.min(3,Math.floor(f.fy)));
+ var tx=Math.max(0,Math.min(1,f.fx-x0)),ty=Math.max(0,Math.min(1,f.fy-y0));
+ var corners=[[x0,y0,(1-tx)*(1-ty)],[x0+1,y0,tx*(1-ty)],[x0,y0+1,(1-tx)*ty],[x0+1,y0+1,tx*ty]];
+ var u=0,v=0,s=0,wsum=0;
+ for(var c=0;c<4;c++){var pt=G.pts[corners[c][1]*5+corners[c][0]];var uv=ptLevelUV(pt,ix,alt);if(!uv)return null;u+=uv.u*corners[c][2];v+=uv.v*corners[c][2];s+=uv.spd*corners[c][2];wsum+=corners[c][2]}
+ if(wsum<0.99)return null;
+ return {u:u,v:v,spd:s};
+}
+function sampleScalar(lat,lon,ix,key){
+ var G=M.grid; if(!G)return null; var f=gridFrac(lat,lon); if(!f)return null;
+ if(f.fx<0||f.fx>4||f.fy<0||f.fy>4)return null;
+ var x0=Math.max(0,Math.min(3,Math.floor(f.fx))),y0=Math.max(0,Math.min(3,Math.floor(f.fy)));
+ var tx=f.fx-x0,ty=f.fy-y0,out=0;
+ var corners=[[x0,y0,(1-tx)*(1-ty)],[x0+1,y0,tx*(1-ty)],[x0,y0+1,(1-tx)*ty],[x0+1,y0+1,tx*ty]];
+ for(var c=0;c<4;c++){var pt=G.pts[corners[c][1]*5+corners[c][0]];var arr=pt.hourly[key];var val=arr?arr[ix]:null;if(val==null)return null;out+=val*corners[c][2]}
+ return out;
+}
+function nearestGridPt(lat,lon){
+ if(!M.grid)return null; var bi=0,bd=1e18;
+ M.grid.pts.forEach(function(p,i){var d=(p._lat-lat)*(p._lat-lat)+(p._lon-lon)*(p._lon-lon);if(d<bd){bd=d;bi=i}});
+ return M.grid.pts[bi];
+}
+// ----- color wash (geo-anchored imageOverlay from the grid) -----
+function drawWash(){
+ if(!leafMap)return;
+ var cfg=layerCfg();
+ if(washL){leafMap.removeLayer(washL);washL=null}
+ if(!cfg||!M.grid)return;
+ var G=M.grid,ix=hourIdx(),N=64;
+ var cv=document.createElement('canvas');cv.width=N;cv.height=N;var ctx=cv.getContext('2d');
+ var img=ctx.createImageData(N,N);
+ var latN=G.lats[4]+0.18,latS=G.lats[0]-0.18,lonW=G.lons[0]-0.18,lonE=G.lons[4]+0.18;
+ var lo=cfg.min||0,hi=cfg.max;
+ for(var y=0;y<N;y++){for(var x=0;x<N;x++){
+   var la=latN-(y+0.5)/N*(latN-latS),lo=lonW+(x+0.5)/N*(lonE-lonW);
+   var val=sampleScalar(la,lo,ix,cfg.key);
+   var k=(y*N+x)*4;
+   if(val==null){img.data[k+3]=0;continue}
+   var t=Math.max(0,Math.min(1,(val-lo)/(hi-lo)));
+   var c=cfg.mono?mixMono(cfg.mono,t):hexRgb(windColor(lo+t*(hi-lo)));
+   img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=Math.round(255*(cfg.alpha*(0.35+0.65*t)));
+ }}
+ ctx.putImageData(img,0,0);
+ washL=L.imageOverlay(cv.toDataURL(),[[latS,lonW],[latN,lonE]],{opacity:1,interactive:false}).addTo(leafMap);
+}
+// ----- particles + static arrows -----
+var PARTS=[],lastFrame=0;
+function seedParticle(p){var G=M.grid;if(!G)return;p.lon=G.lons[0]+Math.random()*(G.lons[4]-G.lons[0]);p.lat=G.lats[4]+Math.random()*(G.lats[0]-G.lats[4]);p.age=Math.random()*60;p.max=34+Math.random()*38}
+function startParticleLoop(){
+ if(M.raf)return;
+ var loop=function(now){
+  M.raf=requestAnimationFrame(loop);
+  var dt=Math.min(50,now-(lastFrame||now)); lastFrame=now;
+  if(!leafMap||!M.grid||!M.anim||document.hidden)return;
+  if(!$('view-map').classList.contains('active'))return;
+  if(M.layer==='radar'||M.layer==='sat')return;
+  drawParticles(dt);
+ };
+ M.raf=requestAnimationFrame(loop);
+}
+function drawParticles(dt){
+ var cv=$('windCv'); if(!cv||!cv.width)return; var ctx=cv.getContext('2d');
+ var W=cv.width,H=cv.height;
+ ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='rgba(0,0,0,0.16)'; ctx.fillRect(0,0,W,H);
+ ctx.globalCompositeOperation='source-over'; ctx.lineWidth=1.6; ctx.lineCap='round';
+ var z=leafMap.getZoom(),pxPerDeg=256*Math.pow(2,z)/360;
+ var scale=0.22*(dt/16.7);
+ var target=W<500?400:600;
+ while(PARTS.length<target){var np={};seedParticle(np);PARTS.push(np)}
+ var ix=hourIdx();
+ for(var i=0;i<PARTS.length;i++){
+  var p=PARTS[i]; var s=sampleUV(p.lat,p.lon,ix,M.alt);
+  if(!s){seedParticle(p);continue}
+  var pt1=leafMap.latLngToContainerPoint([p.lat,p.lon]);
+  var nx=pt1.x+s.u*scale, ny=pt1.y-s.v*scale;
+  var ll=leafMap.containerPointToLatLng([nx,ny]); p.lat=ll.lat; p.lon=ll.lng; p.age++;
+  if(s.spd>0.4){ctx.strokeStyle=windColor(s.spd);ctx.globalAlpha=Math.min(0.9,0.25+s.spd/22);ctx.beginPath();ctx.moveTo(pt1.x,pt1.y);ctx.lineTo(nx,ny);ctx.stroke()}
+  if(p.age>p.max||pt1.x<-20||pt1.x>W+20||pt1.y<-20||pt1.y>H+20)seedParticle(p);
+ }
+ ctx.globalAlpha=1;
+}
+function drawStaticArrows(){
+ var cv=$('windCv'); if(!cv||!leafMap||!M.grid)return; var ctx=cv.getContext('2d');
+ var W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H);
+ var ix=hourIdx(),stepX=W/9,stepY=H/11;
+ ctx.lineWidth=2; ctx.lineCap='round';
+ for(var gy=stepY*0.6;gy<H-110;gy+=stepY){for(var gx=stepX*0.55;gx<W-8;gx+=stepX){
+   var ll=leafMap.containerPointToLatLng([gx,gy]); var s=sampleUV(ll.lat,ll.lng,ix,M.alt);
+   if(!s||s.spd<0.3)continue;
+   var ang=Math.atan2(-s.v,s.u);
+   var len=9+Math.min(15,s.spd*0.75);
+   var x2=gx+Math.cos(ang)*len,y2=gy+Math.sin(ang)*len;
+   ctx.strokeStyle=windColor(s.spd);ctx.fillStyle=windColor(s.spd);ctx.globalAlpha=.92;
+   ctx.beginPath();ctx.moveTo(gx-Math.cos(ang)*len*0.4,gy-Math.sin(ang)*len*0.4);ctx.lineTo(x2,y2);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-Math.cos(ang-0.5)*5.7,y2-Math.sin(ang-0.5)*5.7);ctx.lineTo(x2-Math.cos(ang+0.5)*5.7,y2-Math.sin(ang+0.5)*5.7);ctx.closePath();ctx.fill();
+   ctx.globalAlpha=1;ctx.fillStyle='rgba(238,243,251,.92)';ctx.font='700 9.5px sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(s.spd)+'',gx,gy+16);
+ }}
+}
+// ----- layer application -----
+function applyLayer(){
+ if(!leafMap)return;
+ if(rvRadarL){leafMap.removeLayer(rvRadarL);rvRadarL=null}
+ if(rvSatL){leafMap.removeLayer(rvSatL);rvSatL=null}
+ var legend=$('mapLegend');
+ if(M.layer==='radar'){
+   legend.style.display='none'; drawWash();
+   if(rvTs&&rvTs.radar){rvRadarL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.radar+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.6,zIndex:400,attribution:'Radar © RainViewer'}).addTo(leafMap);showMapNote('Radar · RainViewer live — the newest frame RainViewer has published.',true)}
+   else showMapNote('Radar · RainViewer is unreachable right now — no radar tiles are shown rather than stale ones.',false);
+ } else if(M.layer==='sat'){
+   legend.style.display='none'; drawWash();
+   if(rvTs&&rvTs.sat){rvSatL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.sat+'/256/{z}/{x}/{y}/0/0_0.png',{opacity:.6,zIndex:400,attribution:'Satellite © RainViewer'}).addTo(leafMap);showMapNote('Satellite · RainViewer infrared, live.',true)}
+   else showMapNote('Satellite · RainViewer is unreachable right now — no satellite tiles are shown rather than stale ones.',false);
+ } else {
+   hideMapNote();
+   var cfg=layerCfg();
+   if(cfg){$('legCap').textContent=cfg.cap;$('legBar').style.background=cfg.grad;$('legTicks').innerHTML=cfg.ticks.map(function(t){return '<span>'+t+'</span>'}).join('')}
+   else{$('legCap').textContent='WIND · MPH';$('legBar').style.background='linear-gradient(90deg,#2b6cb0,#38b2ac,#48bb78,#ecc94b,#ed8936,#e53e3e,#97266d)';$('legTicks').innerHTML='<span>0</span><span>10</span><span>20</span><span>30+</span>'}
+   legend.style.display='block';
+   drawWash();
+ }
+ refreshWindCanvas();
+ updateMapLabel();
+}
+function refreshWindCanvas(){
+ var cv=$('windCv'); if(!cv)return; var ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
+ if(M.layer==='radar'||M.layer==='sat')return;
+ if(!M.anim)drawStaticArrows();
+}
+function refreshField(){ // compat entry: weather (re)loaded or state changed
+ if(!leafMap)return;
+ applyLayer();
+ if(M.alt>0&&!M.aloftOK)showMapNote('Pressure-level winds are unavailable for this area in the live grid — the levels above surface have no data here, so nothing aloft is drawn. Surface wind is real.',false);
+}
+function updateArrows(){refreshField()} // called by the weather loader (script 1)
+async function loadRainViewer(){
+ try{
+  var r=await fetchRetry('https://api.rainviewer.com/public/weather-maps.json',{},10000); var j=await r.json();
+  var rp=j.radar&&j.radar.past&&j.radar.past.length?j.radar.past[j.radar.past.length-1].path:null;
+  var sp=j.satellite&&j.satellite.infrared&&j.satellite.infrared.length?j.satellite.infrared[j.satellite.infrared.length-1].path:null;
+  rvTs={radar:rp,sat:sp}; applyLayer();
+ }catch(e){ /* radar/satellite layers report themselves unavailable when picked */ }
+}
+function showMapNote(msg,aboveLegend){var n=$('mapNote');if(!n)return;n.textContent=msg;n.hidden=false;n.classList.toggle('above-legend',!!aboveLegend);if(M.layer==='radar'||M.layer==='sat')n.classList.remove('above-legend')}
+function hideMapNote(){var n=$('mapNote');if(n)n.hidden=true}
+// ----- readouts: conditions chip + timeline label -----
+function fmtGridHour(iso){
+ if(!iso)return{day:'—',label:'—',full:'—'};
+ var p=iso.split('T'),hm=(p[1]||'00:00').split(':'),hh=parseInt(hm[0],10);
+ var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];var d=new Date(p[0]+'T12:00:00');
+ var h12=((hh+11)%12)+1,ap=hh<12?'AM':'PM';
+ return {day:days[d.getDay()],label:h12+':'+hm[1]+' '+ap,full:days[d.getDay()]+' '+h12+' '+ap};
+}
+function updateMapLabel(){
+ var chip=$('mapCond'); if(!chip)return;
+ $('mapLoc').textContent=loc.name.toUpperCase();
+ var ix=hourIdx();
+ if(M.grid){
+   var pt=nearestGridPt(loc.lat,loc.lon),h=pt.hourly;
+   var uv=ptLevelUV(pt,ix,M.alt);
+   var ws=uv?uv.spd:null,wd=uv?uv.dir:null;
+   var gu=h.wind_gusts_10m?h.wind_gusts_10m[ix]:null, tp=h.temperature_2m?h.temperature_2m[ix]:null, cl=h.cloud_cover?h.cloud_cover[ix]:null;
+   chip.innerHTML='<div class="big">'+(wd!=null?dirName16(wd):'—')+' '+(ws!=null?Math.round(ws):'—')+' <span>mph'+(gu!=null?' · gust '+Math.round(gu):'')+'</span></div><div class="sub">'+(tp!=null?Math.round(tp)+'°F':'—')+' · Cloud '+(cl!=null?Math.round(cl)+'%':'—')+' · <b>'+LV_NAMES[M.alt]+'</b> · '+fmtGridHour(M.grid.times[ix]).full+'</div>';
+   var fh=fmtGridHour(M.grid.times[ix]);
+   $('tlDay').textContent=fh.day; $('tlTime').textContent=fh.label+(M.grid.tz?' · '+(M.grid.tz.split('/').pop()||'').replace(/_/g,' '):'');
+   var tag=$('tlNowTag');
+   if(M.off===0){tag.textContent='NOW';tag.className='nowtag'}
+   else if(M.off<0){tag.textContent='PAST';tag.className='nowtag future'}
+   else{tag.textContent='+'+M.off+'H';tag.className='nowtag future'}
+   $('aloftWhen').textContent=fh.full.toUpperCase();
+ } else if(liveWx){
+   var w=hourWindAt(M.off,0);
+   chip.innerHTML='<div class="big">'+(w.dir!=null?cardinal(w.dir):'—')+' '+(w.spd!=null?Math.round(w.spd):'—')+' <span>mph</span></div><div class="sub">Point forecast (grid unavailable) · <b>Surface</b></div>';
+ }
+}
+function hourWindAt(offset,altFt){ // point-forecast helper (kept for chip fallback + other callers)
  if(!liveWx) return {spd:null,dir:null};
  var hr=liveWx.hourly, i=Math.min(hr.time.length-1,liveWx.hourIdx+(offset||0));
  function g(n){return hr[n]?hr[n][i]:null}
@@ -733,208 +1262,329 @@ function hourWindAt(offset,altFt){
  if(altFt<=2500) return {spd:g('wind_speed_900hPa'),dir:g('wind_direction_900hPa')};
  return {spd:g('wind_speed_850hPa'),dir:g('wind_direction_850hPa')};
 }
-function updateMapLabel(){
- var layerEl=document.querySelector('#layerChips .chip.on'); var layer=layerEl?layerEl.dataset.layer:'Wind';
- var t=parseInt($('timeSlider').value,10)||0, a=parseInt($('altSlider').value,10)||0;
- var w=hourWindAt(t,a);
- $('mapLayerLabel').textContent=layer.toUpperCase()+' · '+(a==0?'SURFACE':a+' FT')+' · +'+t+'H · '+(w.spd!=null?Math.round(w.spd)+' MPH '+cardinal(w.dir):'—');
- $('altLabel').textContent=(a==0?'Surface':a+' ft AGL')+' · Wind '+(w.spd!=null?Math.round(w.spd)+' mph '+cardinal(w.dir):'— (live feed pending)');
+function buildTicks(){
+ var box=$('tlTicks'); if(!box||!M.grid)return; var html='';
+ for(var off=0;off<48;off+=6){var ix=Math.min(M.grid.times.length-1,M.nowIdx+off);var iso=M.grid.times[ix];var hh=parseInt((iso.split('T')[1]||'00').slice(0,2),10);
+  var lab=hh===0?'12A':hh===12?'12P':(((hh+11)%12)+1)+(hh<12?'A':'P');
+  html+='<span style="left:'+(off/47*100)+'%">'+lab+'</span>';}
+ box.innerHTML=html;
 }
-// ---------- Real map (Leaflet + OpenStreetMap) with live wind grid + RainViewer layers ----------
-var leafMap=null,arrowLayer=null,launchMk=null,gridData=null,rvRadarL=null,rvSatL=null,rvTs=null;
-function starIcon(){return L.divIcon({className:'',html:'<div style="font-size:26px;color:#facc15;text-shadow:0 1px 5px #000;text-align:center;line-height:1">★</div>',iconSize:[30,30],iconAnchor:[15,15]})}
-function ensureMap(){
- if(leafMap){leafMap.invalidateSize();return}
- if(!window.L){var f=$('leafMap'); if(f)f.innerHTML='<p style="color:#fff;padding:96px 16px 16px;line-height:1.6">The map library could not load (connection) — location, verdict and brief still work. Reload to retry the map.</p>'; return}
- leafMap=L.map('leafMap',{scrollWheelZoom:false,zoomControl:false}).setView([loc.lat,loc.lon],9);
- L.control.zoom({position:'bottomright'}).addTo(leafMap);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
- arrowLayer=L.layerGroup().addTo(leafMap);
- launchMk=L.marker([loc.lat,loc.lon],{icon:starIcon()}).addTo(leafMap);
- leafMap.on('click',function(e){var la=e.latlng.lat,lo=e.latlng.lng; setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true); showToast('Pin dropped — live data loading for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
- loadGrid(); loadRainViewer();
+// ----- tap-a-spot sheet -----
+function openSpot(lat,lon){
+ M.spot={lat:lat,lon:lon};
+ if(leafMap){if(!spotMk)spotMk=L.marker([lat,lon],{icon:spotIcon()}).addTo(leafMap);else spotMk.setLatLng([lat,lon])}
+ M.sheetOpen=true; $('spotSheet').classList.add('open'); $('spotSheet').setAttribute('aria-hidden','false');
+ renderSheet();
 }
-async function loadGrid(){
- gridData=null; if(arrowLayer)arrowLayer.clearLayers();
- try{
-  var lats=[],lons=[],pts=[];
-  [-0.45,0,0.45].forEach(function(dla){[-0.55,0,0.55].forEach(function(dlo){pts.push([loc.lat+dla,loc.lon+dlo]);lats.push((loc.lat+dla).toFixed(4));lons.push((loc.lon+dlo).toFixed(4))})});
-  var url='https://api.open-meteo.com/v1/forecast?latitude='+lats.join(',')+'&longitude='+lons.join(',')+'&hourly=wind_speed_10m,wind_direction_10m,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa&forecast_days=3&timezone=auto&wind_speed_unit=mph';
-  var r=await fetchRetry(url,{},14000); var j=await r.json(); if(!Array.isArray(j))j=[j];
-  gridData={pts:pts,data:j}; updateArrows();
- }catch(e){ /* wind arrows simply absent — the point label above the map still shows live wind */ }
+function closeSpot(){M.sheetOpen=false;$('spotSheet').classList.remove('open');$('spotSheet').setAttribute('aria-hidden','true')}
+function renderSheet(){
+ if(!M.spot)return; var lat=M.spot.lat,lon=M.spot.lon;
+ $('sheetCoord').textContent=Math.abs(lat).toFixed(3)+'°'+(lat>=0?'N':'S')+' · '+Math.abs(lon).toFixed(3)+'°'+(lon>=0?'E':'W');
+ $('sheetTitle').textContent=(Math.abs(lat-loc.lat)<0.01&&Math.abs(lon-loc.lon)<0.01)?loc.name.split(',')[0]:'Dropped pin';
+ if(!M.grid){$('sheetAloft').innerHTML='<p style="color:#9db1cf;font-size:13px;line-height:1.5">The live grid has not loaded — no spot data to show. Tap ↻ Refresh and try again.</p>';return}
+ var pt=nearestGridPt(lat,lon);
+ var outside=Math.abs(pt._lat-lat)>0.36||Math.abs(pt._lon-lon)>0.36;
+ $('sheetNote').textContent=outside?'Tapped spot is outside the forecast grid — showing the nearest grid point ('+pt._lat.toFixed(2)+', '+pt._lon.toFixed(2)+').':'Grid point '+pt._lat.toFixed(2)+', '+pt._lon.toFixed(2)+' · Source: Open-Meteo live grid.';
+ drawMeteo(pt); drawSheetAloft(pt);
 }
-function gridLevelVars(alt){
- if(!alt||alt===0) return ['wind_speed_10m','wind_direction_10m'];
- if(alt<=750) return ['wind_speed_975hPa','wind_direction_975hPa'];
- if(alt<=1500) return ['wind_speed_950hPa','wind_direction_950hPa'];
- if(alt<=2500) return ['wind_speed_900hPa','wind_direction_900hPa'];
- return ['wind_speed_850hPa','wind_direction_850hPa'];
+function drawMeteo(pt){
+ var cv=$('meteoCv'); if(!cv)return; var dpr=window.devicePixelRatio||1;
+ var W=cv.clientWidth||340,H=118; cv.width=W*dpr; cv.height=H*dpr;
+ var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+ var h=pt.hourly,start=M.nowIdx,n=48;
+ var ws=[],gu=[],tp=[],cl=[];
+ for(var i=0;i<n;i++){var ix=Math.min(h.time.length-1,start+i);ws.push(h.wind_speed_10m?h.wind_speed_10m[ix]:null);gu.push(h.wind_gusts_10m?h.wind_gusts_10m[ix]:null);tp.push(h.temperature_2m?h.temperature_2m[ix]:null);cl.push(h.cloud_cover?h.cloud_cover[ix]:null)}
+ var maxW=10,maxT=10; gu.forEach(function(v){if(v!=null)maxW=Math.max(maxW,v)}); ws.forEach(function(v){if(v!=null)maxW=Math.max(maxW,v)}); maxW*=1.15; tp.forEach(function(v){if(v!=null)maxT=Math.max(maxT,v)}); maxT*=1.05;
+ ctx.strokeStyle='rgba(140,170,220,.13)';ctx.lineWidth=1;
+ for(var f=0.25;f<1;f+=0.25){ctx.beginPath();ctx.moveTo(0,H*f);ctx.lineTo(W,H*f);ctx.stroke()}
+ for(var i2=0;i2<n;i2++){if(cl[i2]==null)continue;var x=i2/(n-1)*W;ctx.fillStyle='rgba(122,148,190,'+(cl[i2]/100*0.5)+')';ctx.fillRect(x,0,W/(n-1)+1,15)}
+ function line(arr,max,color,width,fill){
+   ctx.beginPath();var started=false;
+   arr.forEach(function(v,i){if(v==null)return;var x=i/(arr.length-1)*W,y=H-8-(v/max)*(H-26);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});
+   if(fill){ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+   else{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ }
+ line(gu,maxW,'rgba(255,159,67,.13)',1,'rgba(255,159,67,.13)');
+ line(gu,maxW,'#ff9f43',1.6); line(ws,maxW,'#ffd21f',2.2); line(tp,maxT,'#7fd4ff',1.4);
+ ctx.strokeStyle='rgba(61,220,116,.75)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,H);ctx.stroke();ctx.setLineDash([]);
+ var sx=M.off/(n-1)*W; ctx.strokeStyle='rgba(255,210,31,.9)';ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();
+ ctx.fillStyle='rgba(157,177,207,.9)';ctx.font='9.5px sans-serif';
+ ctx.fillText('NOW',3,11);
+ var t0=M.grid.times[start]||'',t1=M.grid.times[Math.min(M.grid.times.length-1,start+24)]||'',t2=M.grid.times[Math.min(M.grid.times.length-1,start+47)]||'';
+ ctx.fillText(fmtGridHour(t0).label,2,H-1); var mid=fmtGridHour(t1).label; ctx.fillText(mid,W/2-14,H-1); var end=fmtGridHour(t2).label; ctx.fillText(end,W-30,H-1);
 }
-function updateArrows(){
- if(!leafMap||!arrowLayer) return; arrowLayer.clearLayers();
- if(!gridData||!liveWx) return;
- var t=parseInt($('timeSlider').value,10)||0, a=parseInt($('altSlider').value,10)||0, vars=gridLevelVars(a);
- var idxBase=liveWx.hourIdx+t;
- gridData.data.forEach(function(gd,gi){
-   var hr=gd.hourly||{}; if(!hr.time||!hr.time.length) return;
-   var i=Math.max(0,Math.min(hr.time.length-1,idxBase));
-   var spd=hr[vars[0]]?hr[vars[0]][i]:null, dir=hr[vars[1]]?hr[vars[1]][i]:null;
-   if(spd==null||dir==null) return;
-   var to=(dir+180)%360; // wind blows FROM dir -> arrow points TO
-   var html='<div class="warrow" style="transform:rotate('+(to-90)+'deg)">➤</div><div class="wlbl">'+Math.round(spd)+' mph</div>';
-   L.marker(gridData.pts[gi],{icon:L.divIcon({className:'',html:html,iconSize:[44,44],iconAnchor:[22,16]}),interactive:false}).addTo(arrowLayer);
- });
+function drawSheetAloft(pt){
+ var ix=hourIdx(),h=pt.hourly;
+ var rows=[];
+ for(var a=0;a<4;a++){var uv=ptLevelUV(pt,ix,a);rows.push({lv:LV_NAMES[a],spd:uv?uv.spd:null,dir:uv?uv.dir:null})}
+ var maxS=15; rows.forEach(function(r){if(r.spd!=null)maxS=Math.max(maxS,r.spd)}); maxS*=1.15;
+ if(rows.every(function(r){return r.spd==null})){
+   $('sheetAloft').innerHTML='<p style="color:#9db1cf;font-size:13px;line-height:1.5">Winds aloft are not in the live grid for this spot — shown as unavailable, never invented.</p>'; return;
+ }
+ $('sheetAloft').innerHTML=rows.map(function(r){
+   if(r.spd==null)return '<div class="sheet-aloft-row"><div class="lv">'+r.lv+'</div><div class="arr">—</div><div class="dt">no data</div><div class="barWrap"></div><div class="sp">—</div></div>';
+   return '<div class="sheet-aloft-row"><div class="lv">'+r.lv+'</div><div class="arr" style="transform:rotate('+Math.round((r.dir+180)%360)+'deg)">➤</div><div class="dt">'+dirName16(r.dir)+' '+Math.round(r.dir)+'°</div><div class="barWrap"><div class="barFill" style="width:'+Math.round(r.spd/maxS*100)+'%;background:'+windColor(r.spd)+'"></div></div><div class="sp">'+Math.round(r.spd)+' mph</div></div>';
+ }).join('');
 }
-function applyLayer(){
- var layerEl=document.querySelector('#layerChips .chip.on'); var layer=layerEl?layerEl.dataset.layer:'Wind';
- if(!leafMap) return;
- if(rvRadarL){leafMap.removeLayer(rvRadarL);rvRadarL=null}
- if(rvSatL){leafMap.removeLayer(rvSatL);rvSatL=null}
- if(arrowLayer&&leafMap.hasLayer(arrowLayer)) leafMap.removeLayer(arrowLayer);
- if(layer==='Wind'&&arrowLayer){ arrowLayer.addTo(leafMap); updateArrows(); }
- if(layer==='Radar'&&rvTs&&rvTs.radar){ rvRadarL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.radar+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.55,zIndex:400,attribution:'Radar © RainViewer'}).addTo(leafMap); }
- if(layer==='Satellite'&&rvTs&&rvTs.sat){ rvSatL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.sat+'/256/{z}/{x}/{y}/0/0_0.png',{opacity:.55,zIndex:400,attribution:'Satellite © RainViewer'}).addTo(leafMap); }
-}
-async function loadRainViewer(){
- try{
-  var r=await fetchRetry('https://api.rainviewer.com/public/weather-maps.json',{},10000); var j=await r.json();
-  var rp=j.radar&&j.radar.past&&j.radar.past.length?j.radar.past[j.radar.past.length-1].path:null;
-  var sp=j.satellite&&j.satellite.infrared&&j.satellite.infrared.length?j.satellite.infrared[j.satellite.infrared.length-1].path:null;
-  rvTs={radar:rp,sat:sp}; applyLayer();
- }catch(e){ /* radar/satellite chips stay on the base map if RainViewer is unreachable */ }
-}
+// ----- map controls wiring -----
+document.querySelectorAll('#layerRail .lbtn').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#layerRail .lbtn').forEach(function(x){x.classList.remove('on')});b.classList.add('on');M.layer=b.dataset.layer;ensureMap();applyLayer()})});
+document.querySelectorAll('#altBox .abtn').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#altBox .abtn').forEach(function(x){x.classList.remove('on')});b.classList.add('on');M.alt=parseInt(b.dataset.alt,10);refreshField();if(M.sheetOpen)renderSheet()})});
+$('animToggle').addEventListener('click',function(){M.anim=!M.anim;this.classList.toggle('off',!M.anim);this.setAttribute('aria-pressed',M.anim?'true':'false');$('animLbl').textContent=M.anim?'Animation ON':'Animation OFF';refreshWindCanvas()});
+$('timeSlider').addEventListener('input',function(e){M.off=parseInt(e.target.value,10)||0;updateMapLabel();drawWash();refreshWindCanvas();if(M.sheetOpen)renderSheet()});
+$('tlPlay').addEventListener('click',function(){
+ M.playing=!M.playing; this.textContent=M.playing?'❚❚':'▶';
+ if(M.playing){M.playTimer=setInterval(function(){M.off=(M.off+1)%48;$('timeSlider').value=M.off;updateMapLabel();drawWash();refreshWindCanvas();if(M.sheetOpen)renderSheet()},650)}
+ else clearInterval(M.playTimer);
+});
+$('zoomIn').addEventListener('click',function(){if(leafMap)leafMap.zoomIn()});
+$('zoomOut').addEventListener('click',function(){if(leafMap)leafMap.zoomOut()});
+$('sheetX').addEventListener('click',function(e){e.stopPropagation();closeSpot()});
+$('sheetUse').addEventListener('click',function(){if(!M.spot)return;var la=M.spot.lat,lo=M.spot.lon;closeSpot();setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true);showToast('Location set to the dropped pin — live data loading for this spot.')});
+
 </script>
 <script>
-// ---------- Return-to-Home engine (live wind + live sunset) ----------
+// ---------- Return-to-Home engine (live wind + live sunset) — v7.0 Gaggle-grade Fly ----------
+// The math below is the app's original, flight-proven logic: wind-corrected time home,
+// fuel verdict vs reserve, range ring / point of no return, ETA vs sunset. Only the
+// presentation changed (cockpit + Head Home + debrief per the approved flight concept).
 var R={active:false,preview:false,gps:true,realGps:false,homeSet:false,distMi:null,bearing:null,heading:null,gs:null,posX:0,posY:0,flightMin:0,startFuel:4.0,fuelRem:null,lightOverride:null,headHome:false};
+var GH={state:'standby'};
+var FLY={maxAltFt:0,topSpdMph:0,distMi:0,altFt:null,vario:null,lastFix:null,lastPos:null,prevAlt:null};
+var flyTrack=[];
 function acProfile(){return{tank:parseFloat($('hgTank').value)||4.5,burn:parseFloat($('hgBurn').value)||1.1,cruise:parseFloat($('hgCruise').value)||27}}
 function reserveMin(){return parseInt($('reserveSel').value,10)||30}
 function windNow(){ if(!liveWx) return {spd:null,from:null}; var a=liveWx.aloft[1]; return {spd:a[1],from:a[2]} }
 function headwindOn(brg){var w=windNow(); if(w.spd==null||w.from==null) return null; return w.spd*Math.cos((w.from-brg)*D2R)}
-function syncFlightLoc(){ var w=windNow(); $('insWind').textContent=w.spd!=null?cardinal(w.from)+' '+Math.round(w.spd)+' mph':'—'; if(R.active)updateRTH(); }
-function syncProfileTxt(){var p=acProfile();var nm=($('hgName').value||'').trim()||'Aircraft';$('acProfileTxt').textContent=nm+' · Tank '+p.tank+' gal · Burn '+p.burn+' gal/hr · Cruise '+p.cruise+' mph';$('fuelStart').max=p.tank}
-function setPanelState(state,badgeTxt,badgeBg){var panel=$('rthPanel');panel.className='rth '+state;var b=$('rthStateBadge');b.textContent=badgeTxt;b.style.background=badgeBg}
+function syncFlightLoc(){ var w=windNow(); $('insWind').textContent='WIND '+(w.spd!=null?Math.round(w.spd)+' '+cardinal(w.from):'—'); $('pfSite').textContent='⌂ '+loc.name.toUpperCase(); if(R.active)updateRTH(); }
+function syncProfileTxt(){var p=acProfile();var nm=($('hgName').value||'').trim()||'Aircraft';$('acProfileTxt').textContent=nm+' · Tank '+p.tank+' gal · Burn '+p.burn+' gal/hr · Cruise '+p.cruise+' mph';$('fuelStart').max=p.tank;syncEndurance()}
+function syncEndurance(){var p=acProfile();var f=parseFloat($('fuelStart').value)||0;if(f<=0){$('pfEndurance').textContent='—';return}var mins=f/p.burn*60;var h=Math.floor(mins/60),m=Math.round(mins%60);$('pfEndurance').innerHTML=(h>0?h+' H ':'')+String(m).padStart(2,'0')+' <small>MIN</small>'}
 function sunsetInfo(){ if(!liveWx||!liveWx.sunset) return {label:'—',min:null,twMin:null}; return {label:fmtClock(liveWx.sunset),min:isoToMin(liveWx.sunset),twMin:isoToMin(liveWx.sunset)+27} }
 function locNowMin(){ if(liveWx&&liveWx.currentTime){return isoToMin(liveWx.currentTime)} var n=new Date(); return n.getHours()*60+n.getMinutes() }
+function fmtDur(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h>0?h+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
 function updateRTH(){
  var p=acProfile(),resMin=reserveMin(),w=windNow();
- $('rthReserveTxt').textContent=resMin; var reserveGal=p.burn*resMin/60; $('rthReserveGal').textContent=reserveGal.toFixed(2)+' gal';
+ var reserveGal=p.burn*resMin/60;
  if(!R.active){
-   $('rthBearing').textContent='—';$('rthDist').textContent='—';$('rthHdgTxt').textContent='HDG —';
-   $('rthTimeWind').textContent='—';$('rthTimeGS').textContent='—';$('rthETA').textContent='—';$('rthLight').textContent='—';$('rthTurn').textContent='—';
-   $('rthHeadwind').textContent='Cruise '+p.cruise+' mph − live headwind on the home bearing = your real speed home.';
-   $('rthFuelRem').textContent=R.startFuel.toFixed(1)+' gal'; $('rthFuelBar').style.width=Math.min(100,R.startFuel/p.tank*100)+'%'; $('rthFuelBarWrap').className='fuelbar'; $('rthFuelMark').style.left='50%';
-   $('rthFuelNeed').textContent='—'; $('rthEndurance').textContent=fmtMin(R.startFuel/p.burn*60)+' of flying loaded';
-   $('rthFuelVerdict').textContent='READY'; $('rthFuelVerdict').style.color='#94a3b8'; $('rthFuelWhy').textContent='Home auto-pins at takeoff. Fuel burn starts at REC — set takeoff fuel above. Wind is live for '+loc.name+'.';
-   $('ringLabel').textContent='Ring: —'; $('ringStateTxt').textContent='Start REC or pick a preview — the ring draws from live fuel + live wind'; $('pnrBanner').className='pnr';$('pnrBanner').style.display='none';
-   $('insHome').textContent='—'; $('insHomeSub').textContent='Start REC to calculate'; setPanelState('nodata','STANDBY — HOME PINS AT TAKEOFF','#334155'); $('homeStatus').textContent='HOME: NOT SET — PINS AT TAKEOFF'; return;
+   GH={state:'standby',fuelRem:null};
+   $('insHome').textContent='—'; $('sbFuel').textContent=R.startFuel?R.startFuel.toFixed(1)+' GAL':'—';
+   $('homeStatus').textContent='⌂ HOME — PINS AT TAKEOFF';
+   $('pnrStrip').hidden=true; renderHH(); updateFlyMapRing(); return;
  }
  if(!R.gps){
-   ['rthBearing','rthDist','rthTimeWind','rthTimeGS','rthETA','rthLight','rthTurn','rthFuelNeed'].forEach(function(id){$(id).textContent='—'});
-   $('rthFuelRem').textContent=R.fuelRem!=null?R.fuelRem.toFixed(2)+' gal':'—';
-   $('rthHeadwind').textContent='No wind/GPS data — wind-corrected time home unavailable.';
-   $('rthFuelVerdict').textContent='NO DATA'; $('rthFuelVerdict').style.color='#94a3b8'; $('rthFuelWhy').textContent='GPS / wind feed lost. Distance, bearing and time home need GPS — shown as — , not zero.';
-   $('ringLabel').textContent='Ring: — (no GPS)'; $('ringStateTxt').textContent='No GPS — ring unavailable'; $('pnrBanner').className='pnr';$('pnrBanner').style.display='none'; setPanelState('nodata','⚠ NO GPS / WIND DATA','#475569'); $('homeStatus').textContent='HOME: SET · GPS LOST'; return;
+   GH={state:'nodata',fuelRem:R.fuelRem};
+   $('insHome').textContent='—'; $('sbFuel').textContent=R.fuelRem!=null?R.fuelRem.toFixed(1)+' GAL':'—';
+   $('homeStatus').textContent='⌂ HOME SET · GPS LOST';
+   $('pnrStrip').hidden=true; renderHH(); updateFlyMapRing(); return;
  }
- var brg=R.bearing,dist=R.distMi; if(brg==null||dist==null){return}
+ var brg=R.bearing,dist=R.distMi; if(brg==null||dist==null){GH={state:'nodata',fuelRem:R.fuelRem};renderHH();return}
  var hw=headwindOn(brg); var gsHome=hw!=null?Math.max(0,p.cruise-hw):null;
  var tWind=(gsHome!=null&&gsHome>2)?dist/gsHome*60:null; var tGS=(R.gs&&R.gs>2)?dist/R.gs*60:null;
  var fuelRem=R.fuelRem, fuelNeed=tWind!=null?tWind/60*p.burn:null; var fuelAfter=fuelNeed!=null?fuelRem-fuelNeed:null; var enduranceMin=fuelRem/p.burn*60;
- $('rthBearing').textContent=Math.round(brg)+'° '+cardinal(brg); $('rthDist').textContent=dist.toFixed(1)+' mi';
- $('rthHdgTxt').textContent='HDG '+(R.heading!=null?Math.round(R.heading)+'° '+cardinal(R.heading):'—');
- $('rthArrowG').setAttribute('transform','rotate('+brg+' 100 100)'); $('rthHdgG').setAttribute('transform','rotate('+(R.heading||0)+' 100 100)');
- $('homeStatus').textContent='HOME: TAKEOFF POINT · '+dist.toFixed(1)+' MI · BRG '+Math.round(brg)+'°';
- $('rthTimeWind').textContent=tWind!=null?fmtMin(tWind):'—'; $('rthTimeGS').textContent=tGS!=null?fmtMin(tGS):'—';
- if(hw==null){ $('rthHeadwind').textContent='Wind aloft unknown — the live feed has no wind for this hour, so wind-corrected time home is unavailable (shown as —). Ground-speed time only; do not plan on it.'; }
- else { $('rthHeadwind').innerHTML='Live wind aloft '+Math.round(w.spd)+' mph from '+Math.round(w.from)+'° → <strong style="color:#fff">'+(hw>=0?hw.toFixed(0)+' mph headwind':Math.abs(hw).toFixed(0)+' mph tailwind')+'</strong> on the '+Math.round(brg)+'° home bearing. Real speed home: <strong style="color:#fff">'+(gsHome>2?gsHome.toFixed(0)+' mph':'— (can’t make progress — land out)')+'</strong>.'; }
- var si=sunsetInfo(),etaTxt='—',lightTxt='—';
- if(tWind!=null&&si.min!=null){ var nowMin=locNowMin()+ (R.preview?0:R.flightMin); var etaMin=nowMin+tWind; var eh=Math.floor(etaMin/60)%24, em=Math.round(etaMin%60); var eap=eh>=12?'PM':'AM'; var eh12=eh%12; if(eh12===0)eh12=12; etaTxt='ETA home ≈ '+eh12+':'+String(em).padStart(2,'0')+' '+eap+' (location time) · Sunset '+si.label; var margin=si.min-etaMin; var twMargin=margin+27; lightTxt=margin>=0?('✓ '+Math.round(margin)+' min of daylight to spare ('+Math.round(twMargin)+' min to end of twilight)'):(twMargin>=0?('⚠ ETA is '+Math.abs(Math.round(margin))+' min after sunset — inside twilight only'):('⛔ ETA is '+Math.abs(Math.round(twMargin))+' min after end of civil twilight — NOT legal light. Land out before dark.')); $('rthLight').style.color=margin>=0?'#86efac':(twMargin>=0?'#fcd34d':'#fca5a5'); }
- if(R.lightOverride!=null&&tWind!=null){ var m2=R.lightOverride-tWind; lightTxt=m2>=0?('✓ Preview: '+Math.round(m2)+' min of light to spare at ETA'):('⛔ Preview: ETA is '+Math.abs(Math.round(m2))+' min past your light window — land out.'); }
- $('rthETA').textContent=etaTxt; $('rthLight').textContent=lightTxt;
- $('rthFuelRem').textContent=fuelRem.toFixed(2)+' gal'; $('rthFuelBar').style.width=Math.max(0,Math.min(100,fuelRem/p.tank*100))+'%';
- if(fuelNeed!=null)$('rthFuelMark').style.left=Math.min(100,(fuelNeed+reserveGal)/p.tank*100)+'%';
- $('rthFuelNeed').textContent=fuelNeed!=null?fuelNeed.toFixed(2)+' gal':'—'; $('rthEndurance').textContent=fmtMin(enduranceMin);
- var verdict,state,badge;
- if(hw==null){verdict='— WIND UNKNOWN';state='nodata';badge='— NO WIND DATA — FUEL VERDICT UNAVAILABLE'}
- else if(tWind==null||fuelAfter==null){verdict='NOT ENOUGH — CAN’T GET HOME';state='notenough';badge='⛔ NOT ENOUGH'}
- else if(fuelAfter<0){verdict='⛔ NOT ENOUGH';state='notenough';badge='⛔ NOT ENOUGH — LAND OUT'}
- else if(fuelAfter<reserveGal){verdict='⚠ TIGHT — BURNS RESERVE';state='tight';badge='⚠ TIGHT — HEAD HOME NOW'}
- else{verdict='✓ ENOUGH';state='';badge='✓ ENOUGH FUEL TO GET HOME'}
- $('rthFuelVerdict').textContent=verdict; $('rthFuelVerdict').style.color=state==='notenough'?'#f87171':state==='tight'?'#fbbf24':state==='nodata'?'#94a3b8':'#4ade80';
- $('rthFuelBarWrap').className='fuelbar '+state;
- $('rthFuelWhy').textContent=hw==null?'Fuel needed to get home can’t be computed without live wind — fuel remaining and endurance above are still real.':(fuelAfter!=null?('After flying home you’d land with '+fuelAfter.toFixed(2)+' gal — your reserve alone is '+reserveGal.toFixed(2)+' gal ('+resMin+' min).'):'Headwind home meets or beats your cruise speed — land out.');
- setPanelState(state,badge,state==='notenough'?'#7f1d1d':state==='tight'?'#713f12':state==='nodata'?'#334155':'#14532d');
+ var verdict,state;
+ if(hw==null){verdict='— WIND UNKNOWN';state='nodata'}
+ else if(tWind==null||fuelAfter==null){verdict='NOT ENOUGH';state='notenough'}
+ else if(fuelAfter<0){verdict='NOT ENOUGH';state='notenough'}
+ else if(fuelAfter<reserveGal){verdict='TIGHT';state='tight'}
+ else{verdict='ENOUGH';state='go'}
  var ringR=(gsHome!=null&&gsHome>2)?Math.max(0,(enduranceMin-resMin)/60*gsHome):null;
- var rst=$('ringStateTxt');
- if(ringR==null){
-   $('ringLabel').textContent='Ring: — (no wind data)';
-   rst.textContent='Wind aloft unknown — the make-it-home ring can’t be drawn'; rst.setAttribute('fill','#94a3b8');
-   $('pnrBanner').className='pnr'; $('pnrBanner').style.display='none';
-   $('rthTurn').textContent='—';
- } else {
- $('ringLabel').textContent='Ring: '+ringR.toFixed(1)+' mi from home';
- var scale=78/Math.max(dist,ringR,1.5); var ring=$('ringCircle'); ring.setAttribute('r',Math.max(4,ringR*scale)); ring.setAttribute('stroke',dist>ringR?'#ef4444':'#22c55e'); ring.setAttribute('fill',dist>ringR?'rgba(239,68,68,.10)':'rgba(34,197,94,.10)');
- var bf=(brg+180)%360,dx=160+Math.sin(bf*D2R)*dist*scale,dy=100-Math.cos(bf*D2R)*dist*scale;
- $('acDot').setAttribute('cx',dx);$('acDot').setAttribute('cy',dy); var at=$('acDotTxt'); at.setAttribute('x',dx); at.setAttribute('y',dy+22);
- if(dist>ringR){rst.textContent='⛔ YOU ARE OUTSIDE THE RING — past the point of no return with reserve';rst.setAttribute('fill','#fca5a5');$('pnrBanner').className='pnr show';$('pnrBanner').style.display='block'}
- else{rst.textContent='✓ Inside the ring — you can still get home with your '+resMin+'-min reserve';rst.setAttribute('fill','#86efac');$('pnrBanner').className='pnr';$('pnrBanner').style.display='none'}
- if(R.gs&&R.gs>2&&dist<=ringR){$('rthTurn').textContent='~'+fmtMin((ringR-dist)/R.gs*60)+' at current pace before you must turn'}
- else if(dist>ringR){$('rthTurn').textContent='Passed — turn now or land out'} else {$('rthTurn').textContent='—'}
+ var si=sunsetInfo(),etaTxt='—',lightTxt='—';
+ if(tWind!=null&&si.min!=null){
+   var nowMin=locNowMin()+R.flightMin; var etaMin=nowMin+tWind;
+   var eh=Math.floor(etaMin/60)%24, em=Math.round(etaMin%60); var eap=eh>=12?'PM':'AM'; var eh12=eh%12; if(eh12===0)eh12=12;
+   etaTxt='HOME BY '+eh12+':'+String(em).padStart(2,'0')+' '+eap;
+   var margin=si.min-etaMin, twMargin=margin+27;
+   lightTxt=margin>=0?('SUNSET '+si.label+' · '+Math.round(margin)+' MIN TO SPARE'):(twMargin>=0?('SUNSET '+si.label+' · ETA '+Math.abs(Math.round(margin))+' MIN AFTER — TWILIGHT ONLY'):('ETA '+Math.abs(Math.round(twMargin))+' MIN AFTER END OF TWILIGHT — LAND OUT'));
  }
- $('insHome').textContent=dist.toFixed(1)+' mi · '+Math.round(brg)+'°'; $('insHomeSub').textContent=hw==null?'Wind unknown — no time-home verdict':(tWind!=null?('Home in '+fmtMin(tWind)+' wind-corrected · Fuel: '+verdict):'Can’t make progress home — land out');
+ GH={state:state,dist:dist,brg:brg,tWind:tWind,tGS:tGS,fuelRem:fuelRem,fuelNeed:fuelNeed,reserveGal:reserveGal,verdict:verdict,ringR:ringR,etaTxt:etaTxt,lightTxt:lightTxt,hw:hw,gsHome:gsHome};
+ $('insHome').textContent=dist.toFixed(1)+' MI';
+ $('sbFuel').textContent=fuelRem.toFixed(1)+' GAL';
+ $('homeStatus').textContent='⌂ HOME '+dist.toFixed(1)+' MI · BRG '+Math.round(brg)+'°';
+ $('pnrStrip').hidden=!(ringR!=null&&dist>ringR);
+ renderHH(); updateFlyMapRing();
 }
-function toggleHeadHome(){R.headHome=!R.headHome;$('cockpitBox').classList.toggle('headhome',R.headHome);if(R.headHome&&R.active&&R.bearing!=null){R.heading=R.bearing;showToast('Head Home: follow the big arrow. Everything else is muted on purpose.')}$('headHomeBtn').textContent=R.headHome?'✕ EXIT HEAD HOME':'🏠 HEAD HOME — ENLARGE';if(R.active)updateRTH()}
-function repinHome(){R.posX=0;R.posY=0;R.distMi=0;R.homeSet=true;if(!R.active){R.active=true;R.preview=false;R.fuelRem=R.startFuel;R.bearing=0}showToast('Home re-pinned to your current position.');updateRTH()}
-function previewRTH(kind){var p=acProfile();R.active=true;R.preview=true;R.homeSet=true;R.gps=$('gpsToggle').checked;if(kind==='near'){R.distMi=2.1;R.bearing=218;R.heading=38;R.gs=31;R.fuelRem=3.4;R.lightOverride=95}if(kind==='tight'){R.distMi=7.6;R.bearing=222;R.heading=42;R.gs=24;R.fuelRem=0.75;R.lightOverride=42}if(kind==='pnr'){R.distMi=14.5;R.bearing=222;R.heading=42;R.gs=22;R.fuelRem=0.5;R.lightOverride=24}showToast('Preview scenario loaded — scenario data for rehearsal, not a live flight. Live wind still drives the math.');updateRTH()}
-function clearPreview(){if(!flying){R.active=false;R.preview=false;R.lightOverride=null;R.fuelRem=null}else{R.lightOverride=null}updateRTH()}
-$('fuelStart').addEventListener('input',function(e){R.startFuel=parseFloat(e.target.value)||0;if(!R.active)updateRTH()});
+function renderHH(){
+ var v=$('hhVerdict');
+ if(GH.state==='standby'||GH.dist==null){
+   $('hhDist').textContent='—'; $('hhTime').textContent='—'; $('hhBearingTxt').textContent='HOME · BEARING —';
+   v.textContent=GH.state==='standby'?'READY':'— NO DATA'; v.style.color='#94a3b8';
+   $('hhFuelFill').style.width='0%';
+   $('hhFuelAmt').textContent=GH.fuelRem!=null?GH.fuelRem.toFixed(1)+' GAL LEFT':'—'; $('hhFuelNeedTxt').textContent='';
+   $('hhEta').textContent='—'; $('hhLight').textContent='—'; return;
+ }
+ var rel=(R.heading!=null)?(GH.brg-R.heading):GH.brg;
+ $('hhArrowG').setAttribute('transform','rotate('+rel+' 125 125)');
+ $('hhBearingTxt').textContent='HOME · BEARING '+String(Math.round(GH.brg)).padStart(3,'0')+'°';
+ $('hhDist').textContent=GH.dist.toFixed(1);
+ $('hhTime').textContent=GH.tWind!=null?fmtMin(GH.tWind).toUpperCase():'—';
+ v.textContent='FUEL '+(GH.state==='notenough'?'✕ NOT ENOUGH':GH.state==='tight'?'⚠ TIGHT':GH.state==='nodata'?'— UNKNOWN':'✓ ENOUGH');
+ v.style.color=GH.state==='notenough'?'#ff5252':GH.state==='tight'?'#fbbf24':GH.state==='nodata'?'#94a3b8':'#2ee06f';
+ var p=acProfile();
+ var fill=$('hhFuelFill'); fill.style.width=Math.max(0,Math.min(100,GH.fuelRem/p.tank*100))+'%';
+ fill.style.background=GH.state==='notenough'?'#ff5252':GH.state==='tight'?'#fbbf24':'#2ee06f';
+ if(GH.fuelNeed!=null)$('hhFuelTick').style.left=Math.min(100,(GH.fuelNeed+GH.reserveGal)/p.tank*100)+'%';
+ $('hhFuelAmt').textContent=GH.fuelRem.toFixed(1)+' GAL LEFT';
+ $('hhFuelNeedTxt').textContent=GH.fuelNeed!=null?'· needs '+(GH.fuelNeed+GH.reserveGal).toFixed(1)+' incl. reserve':'';
+ $('hhEta').textContent=GH.etaTxt; $('hhLight').textContent=GH.lightTxt;
+}
+function toggleHeadHome(){
+ if($('flyHH').hidden){
+   if(!flying){showToast('Head Home is an in-flight mode — tap START FLIGHT first.');return}
+   R.headHome=true; $('flyCockpit').hidden=true; $('flyHH').hidden=false; renderHH();
+   showToast('Head Home: follow the big arrow. Everything else is muted on purpose.');
+ } else {
+   R.headHome=false; $('flyHH').hidden=true; if(flying)$('flyCockpit').hidden=false;
+ }
+}
+function repinHome(){
+ var pos=FLY.lastPos||homeLL||[loc.lat,loc.lon];
+ homeLL=[pos[0],pos[1]]; if(R.active){R.distMi=0}
+ showToast('Home re-pinned to your current position.');
+ updateRTH(); updateFlyMap();
+}
+$('fuelStart').addEventListener('input',function(e){R.startFuel=parseFloat(e.target.value)||0;syncEndurance();if(!R.active)updateRTH()});
+$('fuelMinus').addEventListener('click',function(){var v=Math.max(0,(parseFloat($('fuelStart').value)||0)-0.5);$('fuelStart').value=v.toFixed(1);$('fuelStart').dispatchEvent(new Event('input'))});
+$('fuelPlus').addEventListener('click',function(){var p=acProfile();var v=Math.min(p.tank,(parseFloat($('fuelStart').value)||0)+0.5);$('fuelStart').value=v.toFixed(1);$('fuelStart').dispatchEvent(new Event('input'))});
 $('reserveSel').addEventListener('change',function(e){$('hgReserve').value=e.target.value;updateRTH()});
 $('hgReserve').addEventListener('change',function(e){$('reserveSel').value=e.target.value;updateRTH()});
 ['hgName','hgTank','hgBurn','hgCruise'].forEach(function(id){$(id).addEventListener('input',function(){syncProfileTxt();if(liveWx)renderVerdict();updateRTH()})});
 $('gpsToggle').addEventListener('change',function(e){R.gps=e.target.checked;updateRTH()});
-// ---------- Fly recording: demo sim + real GPS ----------
-var flying=false,secs=0,flyTimer=null,track=[],trackLL=[],SIM_RATE=20,sessionFlights=0; // SIM_RATE accelerates DEMO flights only — real-GPS flights always run at real time
-$('recBtn').addEventListener('click',function(){
- flying=!flying; this.textContent=flying?'STOP':'REC'; this.style.background=flying?'#111':'#ef4444'; var _rt=$('recBtnTop'); if(_rt)_rt.textContent=flying?'■ STOP':'● REC';
- $('flyClock').textContent=flying?'⏺ RECORDING':'⏺ READY';
- if(flying){
-   R.active=true;R.preview=false;R.homeSet=true;R.lightOverride=null;R.posX=0;R.posY=0;R.flightMin=0;secs=0;track=[];trackLL=[];
-   R.startFuel=parseFloat($('fuelStart').value)||0;R.fuelRem=R.startFuel;R.gps=$('gpsToggle').checked||R.realGps;
-   if(R.realGps)homeLL=null; // home pins at REC — first GPS fix of this recording
-   enterCockpitFS();
-   if(R.realGps) showToast('Recording with real device GPS — home pins on first fix.');
-   else showToast('Demo flight recording — home pinned at takeoff. Tick Real device GPS for a real flight.');
-   flyTimer=setInterval(function(){
-     var elapsed=R.realGps?1:SIM_RATE; // real GPS = real seconds; demo = accelerated rehearsal
-     secs+=elapsed; R.flightMin=secs/60; var p=acProfile();
-     if(!R.realGps){
-       var hdgBase=R.flightMin<25?42:115; if(R.headHome&&R.bearing!=null)hdgBase=R.bearing;
-       R.heading=(hdgBase+Math.sin(secs/45)*6+360)%360; var hwCur=headwindOn(R.heading); R.gs=Math.max(3,p.cruise-hwCur+Math.sin(secs/30)*1.5);
-       var step=R.gs*SIM_RATE/3600; R.posX+=Math.sin(R.heading*D2R)*step; R.posY+=Math.cos(R.heading*D2R)*step;
-       R.distMi=Math.sqrt(R.posX*R.posX+R.posY*R.posY); R.bearing=(Math.atan2(-R.posX,-R.posY)/D2R+360)%360;
-       var agl=Math.max(0,Math.round(620+Math.sin(secs/180)*180+Math.random()*30));
-       $('insAlt').textContent=((liveWx?liveWx.elevFt:0)+agl).toLocaleString(); $('insAgl').textContent=agl.toLocaleString(); $('insSpd').textContent=Math.round(R.gs); $('insVario').textContent=Math.round(Math.sin(secs/100)*220);
-     }
-     R.fuelRem=Math.max(0,R.startFuel-p.burn*R.flightMin/60);
-     var fh=Math.floor(secs/3600),fm=Math.floor(secs%3600/60),fs=secs%60; $('insTime').textContent=(fh>0?fh+':':'')+String(fm).padStart(2,'0')+':'+String(fs).padStart(2,'0');
-     updateRTH();
-     track.push({x:80+secs*0.35,y:90+Math.sin(secs/160)*38}); if(track.length>220)track.shift();
-     var c=$('trackCanvas'),x=c.getContext('2d'); x.clearRect(0,0,1000,180); x.strokeStyle='#38bdf8'; x.lineWidth=3; x.beginPath(); track.forEach(function(pt,i){i==0?x.moveTo(pt.x,pt.y):x.lineTo(pt.x,pt.y)}); x.stroke(); x.fillStyle='#facc15'; x.beginPath(); x.arc(80,90,7,0,7); x.fill();
-   },1000);
+// ---------- Fly maps (cockpit + debrief) ----------
+var flyMap=null,flyLine=null,flyPosMk=null,flyHomeMk=null,flyRing=null,dbMap=null,dbLine=null,dbMk=null,rpTimer=null,rpIdx=0;
+function darkTiles(){return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,className:'sb-dark-tiles',attribution:'© OpenStreetMap contributors'})}
+function homeIcon(){return L.divIcon({className:'',html:'<div style="width:34px;height:34px;border-radius:50%;background:#ffd21f;color:#0a1424;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;border:2px solid #0a1424">H</div>',iconSize:[34,34],iconAnchor:[17,17]})}
+function posIcon(hdg){return L.divIcon({className:'',html:'<div style="transform:rotate('+Math.round(hdg||0)+'deg);font-size:30px;color:#39c2ff;text-shadow:0 1px 5px #000;line-height:1;text-align:center">➤</div>',iconSize:[32,32],iconAnchor:[16,16]})}
+function ensureFlyMap(){
+ if(flyMap){flyMap.invalidateSize();return}
+ if(!window.L)return;
+ flyMap=L.map('flyMap',{zoomControl:false,attributionControl:false,scrollWheelZoom:false}).setView([loc.lat,loc.lon],13);
+ darkTiles().addTo(flyMap);
+ flyRing=L.circle([loc.lat,loc.lon],{radius:0,color:'#ffd21f',dashArray:'7 8',fill:false,weight:2}).addTo(flyMap);
+ flyLine=L.polyline([],{color:'#ffd21f',weight:5,lineCap:'round'}).addTo(flyMap);
+ flyHomeMk=L.marker([loc.lat,loc.lon],{icon:homeIcon()}).addTo(flyMap);
+ flyPosMk=L.marker([loc.lat,loc.lon],{icon:posIcon(0)}).addTo(flyMap);
+}
+function updateFlyMap(){
+ if(!flyMap)return;
+ var pts=flyTrack.map(function(p){return [p.lat,p.lon]});
+ flyLine.setLatLngs(pts);
+ if(homeLL){flyHomeMk.setLatLng(homeLL)}
+ if(FLY.lastPos){flyPosMk.setLatLng(FLY.lastPos);flyPosMk.setIcon(posIcon(R.heading));if(!$('flyCockpit').hidden)flyMap.panTo(FLY.lastPos)}
+ updateFlyMapRing();
+}
+function updateFlyMapRing(){
+ if(!flyMap||!flyRing)return;
+ if(homeLL)flyRing.setLatLng(homeLL);
+ if(GH.ringR!=null&&GH.ringR>0){flyRing.setRadius(GH.ringR*1609.34);var out=GH.dist!=null&&GH.dist>GH.ringR;flyRing.setStyle({color:out?'#ff5252':'#ffd21f'})}
+ else flyRing.setRadius(0);
+}
+// ---------- Flight recording: demo sim + real GPS (real flights run at real time) ----------
+var flying=false,secs=0,flyTimer=null,trackLL=[],SIM_RATE=20,sessionFlights=0; // SIM_RATE accelerates DEMO flights only
+function startFlight(){
+ if(flying)return;
+ secs=0; flyTrack=[]; trackLL=[];
+ FLY={maxAltFt:0,topSpdMph:0,distMi:0,altFt:null,vario:null,lastFix:null,lastPos:null,prevAlt:null};
+ R.active=true;R.preview=false;R.homeSet=true;R.lightOverride=null;R.posX=0;R.posY=0;R.flightMin=0;
+ R.startFuel=parseFloat($('fuelStart').value)||0; R.fuelRem=R.startFuel; R.gps=$('gpsToggle').checked||R.realGps;
+ homeLL=R.realGps?null:[loc.lat,loc.lon]; // home pins AT TAKEOFF: demo pins here, real GPS pins on its first fix of this recording
+ if(!R.realGps){R.distMi=0;R.bearing=0;FLY.lastPos=[loc.lat,loc.lon]}
+ $('flyPre').hidden=true; $('flyDebrief').hidden=true; $('flyHH').hidden=true; R.headHome=false; $('flyCockpit').hidden=false;
+ flying=true;
+ $('gpsState').textContent=R.realGps?'GPS · REAL DEVICE':(R.gps?'GPS · DEMO':'GPS · NO DATA');
+ $('gpsState').style.color=R.gps||R.realGps?'#2ee06f':'#ff5252';
+ enterCockpitFS(); ensureFlyMap();
+ setTimeout(function(){if(flyMap){flyMap.invalidateSize();updateFlyMap()}},90);
+ if(R.realGps) showToast('Recording with real device GPS — home pins on first fix.');
+ else showToast('Demo flight recording — home pinned at takeoff. Tick Real device GPS for a real flight.');
+ flyTimer=setInterval(flyTick,1000); flyTick();
+}
+function flyTick(){
+ var elapsed=R.realGps?1:SIM_RATE; // real GPS = real seconds; demo = accelerated rehearsal
+ secs+=elapsed; R.flightMin=secs/60; var p=acProfile();
+ if(!R.realGps){
+   var hdgBase=R.flightMin<25?42:115; if(R.headHome&&R.bearing!=null)hdgBase=R.bearing;
+   R.heading=(hdgBase+Math.sin(secs/45)*6+360)%360; var hwCur=headwindOn(R.heading); R.gs=Math.max(3,p.cruise-(hwCur||0)+Math.sin(secs/30)*1.5);
+   var step=R.gs*SIM_RATE/3600; R.posX+=Math.sin(R.heading*D2R)*step; R.posY+=Math.cos(R.heading*D2R)*step;
+   R.distMi=Math.sqrt(R.posX*R.posX+R.posY*R.posY); R.bearing=(Math.atan2(-R.posX,-R.posY)/D2R+360)%360;
+   var agl=Math.max(0,Math.round(620+Math.sin(secs/180)*180+Math.random()*30));
+   FLY.altFt=(liveWx?liveWx.elevFt:0)+agl;
+   $('insAlt').textContent=Math.round(FLY.altFt).toLocaleString(); $('insAgl').textContent=agl.toLocaleString(); $('insSpd').textContent=Math.round(R.gs);
+   var vv=Math.round(Math.sin(secs/100)*220); $('insVario').textContent=(vv>0?'+':'')+vv; $('insVarioWrap').className='num '+(vv>25?'up':vv<-25?'dn':'');
+   var hLat=homeLL?homeLL[0]:loc.lat, hLon=homeLL?homeLL[1]:loc.lon;
+   var tLat=hLat+R.posY/69.0, tLon=hLon+R.posX/(69.0*Math.cos(hLat*D2R));
+   flyTrack.push({lat:tLat,lon:tLon,t:secs,alt:FLY.altFt}); FLY.distMi+=step; FLY.lastPos=[tLat,tLon];
  } else {
-   exitCockpitFS();
-   clearInterval(flyTimer); sessionFlights++; if(window._sbSaveFlight)window._sbSaveFlight({where:'Flight at '+loc.name,when:new Date().toLocaleString(),dur:$('insTime').textContent,mode:R.realGps?'Real GPS':'Demo'}); if(typeof renderLogbook==='function')renderLogbook();
-   $('recMsg').innerHTML='<strong style="color:#fff">Flight saved to your logbook on this device.</strong> See Hangar.';
-   R.active=false; R.lightOverride=null; updateRTH();
+   if(FLY.lastPos&&homeLL){R.distMi=distMi(FLY.lastPos[0],FLY.lastPos[1],homeLL[0],homeLL[1]);R.bearing=brgTo(FLY.lastPos[0],FLY.lastPos[1],homeLL[0],homeLL[1])}
  }
+ if(R.gs!=null)FLY.topSpdMph=Math.max(FLY.topSpdMph,R.gs);
+ if(FLY.altFt!=null)FLY.maxAltFt=Math.max(FLY.maxAltFt,FLY.altFt);
+ R.fuelRem=Math.max(0,R.startFuel-p.burn*R.flightMin/60);
+ $('insTime').textContent=fmtDur(secs); $('flyClock').textContent='REC '+fmtDur(secs);
+ updateRTH(); updateFlyMap();
+}
+function stopFlight(){
+ if(!flying)return;
+ flying=false; clearInterval(flyTimer); exitCockpitFS();
+ var p=acProfile(); var burned=Math.max(0,R.startFuel-(R.fuelRem!=null?R.fuelRem:R.startFuel));
+ var entry={where:'Flight at '+loc.name,site:loc.name,when:new Date().toLocaleString(),dateISO:new Date().toISOString(),dur:fmtDur(secs),durSec:secs,distMi:Math.round(FLY.distMi*10)/10,maxAltFt:Math.round(FLY.maxAltFt),topSpd:Math.round(FLY.topSpdMph),mode:R.realGps?'Real GPS':'Demo',ac:($('hgName').value||'').trim(),fuelBurned:Math.round(burned*100)/100};
+ if(window._sbSaveFlight)window._sbSaveFlight(entry);
+ renderLogbook();
+ var lb=SB_STORE.get('logbook',[]);
+ $('dbSite').innerHTML=escapeHtml(loc.name.toUpperCase())+' <span>· '+escapeHtml(entry.when)+'</span>';
+ $('dbDistChip').textContent=entry.distMi.toFixed(1)+' MI FLOWN';
+ $('dbMaxAlt').textContent=entry.maxAltFt?entry.maxAltFt.toLocaleString():'—';
+ $('dbDist').textContent=entry.distMi.toFixed(1);
+ $('dbDur').textContent=entry.dur;
+ $('dbTopSpd').textContent=entry.topSpd?entry.topSpd:'—';
+ $('dbLogLine').innerHTML='FLIGHT #'+lb.length+(entry.ac?' · '+escapeHtml(entry.ac.toUpperCase()):'')+' · +'+(secs/3600).toFixed(1)+' H<br><span>'+entry.mode+' · '+entry.fuelBurned.toFixed(1)+' gal burned · saved on this device</span>';
+ $('flyCockpit').hidden=true; $('flyHH').hidden=true; R.headHome=false; $('flyDebrief').hidden=false;
+ initDebriefMap();
+ R.active=false; R.lightOverride=null; updateRTH();
+ showToast('Flight saved to your logbook on this device.');
+}
+$('startBtn').addEventListener('click',startFlight);
+$('stopBtn').addEventListener('click',stopFlight);
+$('dbDone').addEventListener('click',function(){stopReplay();$('flyDebrief').hidden=true;$('flyPre').hidden=false;window.scrollTo({top:0,behavior:'smooth'})});
+// ---------- Debrief replay ----------
+function initDebriefMap(){
+ rpIdx=0; stopReplay();
+ var scrub=$('rpScrub'); scrub.max=Math.max(0,flyTrack.length-1); scrub.value=0;
+ $('rpTot').textContent=fmtDur(secs); $('rpCur').textContent='0:00';
+ if(!window.L)return;
+ if(!dbMap){
+   dbMap=L.map('dbMap',{zoomControl:false,attributionControl:false,scrollWheelZoom:false}).setView([loc.lat,loc.lon],13);
+   darkTiles().addTo(dbMap);
+   dbLine=L.polyline([],{color:'#ffd21f',weight:5,lineCap:'round'}).addTo(dbMap);
+   dbMk=L.circleMarker([loc.lat,loc.lon],{radius:8,color:'#0a1424',weight:3,fillColor:'#39c2ff',fillOpacity:1}).addTo(dbMap);
+ }
+ var pts=flyTrack.map(function(p){return [p.lat,p.lon]});
+ dbLine.setLatLngs(pts);
+ if(pts.length){dbMk.setLatLng(pts[0]); setTimeout(function(){dbMap.invalidateSize();dbMap.fitBounds(dbLine.getBounds().pad(0.15))},80)}
+ else setTimeout(function(){dbMap.invalidateSize()},80);
+}
+function replayTo(i){
+ if(!flyTrack.length)return; rpIdx=Math.max(0,Math.min(flyTrack.length-1,i));
+ var p=flyTrack[rpIdx]; if(dbMk)dbMk.setLatLng([p.lat,p.lon]);
+ $('rpScrub').value=rpIdx; $('rpCur').textContent=fmtDur(p.t||0);
+}
+function stopReplay(){if(rpTimer){clearInterval(rpTimer);rpTimer=null;$('rpPlay').textContent='▶'}}
+$('rpScrub').addEventListener('input',function(e){stopReplay();replayTo(parseInt(e.target.value,10)||0)});
+$('rpPlay').addEventListener('click',function(){
+ if(rpTimer){stopReplay();return}
+ if(!flyTrack.length){showToast('No track to replay — this flight recorded no positions.');return}
+ if(rpIdx>=flyTrack.length-1)rpIdx=0;
+ this.textContent='❚❚';
+ var step=Math.max(1,Math.round(flyTrack.length/220));
+ rpTimer=setInterval(function(){rpIdx+=step;if(rpIdx>=flyTrack.length-1){replayTo(flyTrack.length-1);stopReplay();return}replayTo(rpIdx)},90);
 });
-$('gpxBtn').addEventListener('click',function(){
- var pts=trackLL.length?trackLL:track.map(function(p,i){return{lat:loc.lat+i*0.0001,lon:loc.lon+i*0.0001}});
+// ---------- GPX export ----------
+function exportGPX(){
+ var pts=flyTrack.length?flyTrack:trackLL;
  if(!pts.length){showToast('No track yet — record a flight first.');return}
  var gpx='<?xml version="1.0"?><gpx version="1.1" creator="Skybound"><trk><trkseg>'+pts.map(function(p){return '<trkpt lat="'+p.lat+'" lon="'+p.lon+'"></trkpt>'}).join('')+'</trkseg></trk></gpx>';
  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'})); a.download='skybound-flight.gpx'; a.click(); showToast('GPX exported.');
-});
+}
+$('gpxBtn').addEventListener('click',exportGPX);
+$('dbGpx').addEventListener('click',exportGPX);
 function copyCode(){var i=$('liveLink'); i.select(); try{navigator.clipboard.writeText(i.value)}catch(e){} $('copyMsg').textContent='Code copied — family can enter it once the v2 relay is on; today, share the Skybound link itself for live weather at their location.'}
 function showSOS(){ $('sosMsg').textContent='SOS: this page cannot send alerts — no alert was sent. In an emergency call 911 and share your location from your phone.'; showToast('SOS — no alert sent from this page.') }
 $('liveLink').value='SB-'+Math.random().toString(36).slice(2,6).toUpperCase();
@@ -946,12 +1596,23 @@ $('realGpsToggle').addEventListener('change',function(e){
  if(R.realGps){
    if(!navigator.geolocation){showToast('No geolocation on this device — real GPS unavailable, demo flight still works.');e.target.checked=false;R.realGps=false;return}
    gpsWatch=navigator.geolocation.watchPosition(function(pos){
-     var la=pos.coords.latitude,lo=pos.coords.longitude; trackLL.push({lat:la,lon:lo});
+     var la=pos.coords.latitude,lo=pos.coords.longitude,nowMs=performance.now();
+     trackLL.push({lat:la,lon:lo});
+     if(FLY.lastFix)FLY.distMi+=distMi(FLY.lastFix[0],FLY.lastFix[1],la,lo);
+     FLY.lastFix=[la,lo]; FLY.lastPos=[la,lo];
+     var altFt=null;
+     if(pos.coords.altitude!=null){
+       altFt=pos.coords.altitude*3.281; FLY.altFt=altFt;
+       if(FLY.prevAlt){var dt=(nowMs-FLY.prevAlt.t)/1000;
+         if(dt>=1){var raw=(altFt-FLY.prevAlt.ft)/(dt/60); FLY.vario=FLY.vario==null?raw:FLY.vario*0.6+raw*0.4; var vv=Math.round(FLY.vario); $('insVario').textContent=(vv>0?'+':'')+vv; $('insVarioWrap').className='num '+(vv>25?'up':vv<-25?'dn':''); FLY.prevAlt={ft:altFt,t:nowMs}}
+       } else FLY.prevAlt={ft:altFt,t:nowMs};
+     }
+     if(flying)flyTrack.push({lat:la,lon:lo,t:secs,alt:altFt});
      if(flying&&!homeLL){homeLL=[la,lo];showToast('Real GPS: home pinned at takeoff — '+la.toFixed(4)+', '+lo.toFixed(4)+'.')}
      if(homeLL&&(flying||R.active)){ R.active=true;R.gps=true; R.distMi=distMi(la,lo,homeLL[0],homeLL[1]); R.bearing=brgTo(la,lo,homeLL[0],homeLL[1]);
        if(pos.coords.heading!=null&&!isNaN(pos.coords.heading))R.heading=pos.coords.heading;
        if(pos.coords.speed!=null&&pos.coords.speed>=0){R.gs=pos.coords.speed*2.237;$('insSpd').textContent=Math.round(R.gs)}
-       if(pos.coords.altitude!=null){var altFt=pos.coords.altitude*3.281;$('insAlt').textContent=Math.round(altFt).toLocaleString(); if(liveWx)$('insAgl').textContent=Math.max(0,Math.round(altFt-liveWx.elevFt)).toLocaleString()}
+       if(altFt!=null){$('insAlt').textContent=Math.round(altFt).toLocaleString(); if(liveWx)$('insAgl').textContent=Math.max(0,Math.round(altFt-liveWx.elevFt)).toLocaleString()}
        updateRTH(); }
    },function(err){showToast('Real GPS error: '+err.message)},{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
    showToast('Real device GPS on — fly with REC and Return-to-Home follows your actual position.');
@@ -973,16 +1634,47 @@ var wakeLock=null;
 async function lockWake(){try{if('wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');}}catch(e){/* unsupported (e.g. iOS Safari) - degrade silently */}}
 function unlockWake(){try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof flying!=='undefined'&&flying)lockWake()});
-function fsBtnLabel(){var b=$('fsBtnFly');if(b)b.textContent=document.body.classList.contains('cockpit-fs')?'✕ Exit full screen':'⛶ Full screen'}
+function fsBtnLabel(){var on=document.body.classList.contains('cockpit-fs');var b=$('fsBtnFly');if(b)b.textContent=on?'✕ Exit full screen':'⛶ Full screen';var b2=$('fsBtnPre');if(b2)b2.textContent=on?'✕ Exit full screen':'⛶ Full screen'}
 function enterCockpitFS(){document.body.classList.add('cockpit-fs');fsBtnLabel();lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement){document.documentElement.requestFullscreen().catch(function(){})}}
 function exitCockpitFS(){document.body.classList.remove('cockpit-fs');fsBtnLabel();unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}
 function toggleFlyFS(){var on=document.body.classList.toggle('cockpit-fs');fsBtnLabel();if(on){lockWake();if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(function(){})}else{if(!(typeof flying!=='undefined'&&flying))unlockWake();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){})}}
 function syncMapExitFs(){var box=document.querySelector('.mapbox'),ex=$('mapExitFs');if(!box||!ex)return;ex.hidden=!(box.classList.contains('fs')||document.fullscreenElement===box)}
-function exitMapFS(){var box=document.querySelector('.mapbox');if(box)box.classList.remove('fs');if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});syncMapExitFs();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},120)}
-function toggleMapFS(){var box=document.querySelector('.mapbox');if(!box)return;if(document.fullscreenElement){document.exitFullscreen();return}box.classList.add('fs');syncMapExitFs();if(box.requestFullscreen){box.requestFullscreen().catch(function(){showToast('Fullscreen API not available here - the map is expanded in-page instead. Tap ✕ Exit to close it.');syncMapExitFs()})}setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},350)}
-document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement){var b=document.querySelector('.mapbox.fs');if(b)b.classList.remove('fs')}syncMapExitFs();fsBtnLabel();if(typeof leafMap!=='undefined'&&leafMap)setTimeout(function(){leafMap.invalidateSize()},120)});
+function exitMapFS(){var box=document.querySelector('.mapbox');if(box)box.classList.remove('fs');if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});syncMapExitFs();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize();sizeWindCanvas()},120)}
+function toggleMapFS(){var box=document.querySelector('.mapbox');if(!box)return;if(document.fullscreenElement){document.exitFullscreen();return}box.classList.add('fs');syncMapExitFs();if(box.requestFullscreen){box.requestFullscreen().catch(function(){showToast('Fullscreen API not available here - the map is expanded in-page instead. Tap ✕ Exit to close it.');syncMapExitFs()})}setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize();sizeWindCanvas()},350)}
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement){var b=document.querySelector('.mapbox.fs');if(b)b.classList.remove('fs')}syncMapExitFs();fsBtnLabel();if(typeof leafMap!=='undefined'&&leafMap)setTimeout(function(){leafMap.invalidateSize();sizeWindCanvas()},120)});
+// ---------- Logbook (Hangar cards, backed by the real on-device store) ----------
+function renderLogbook(){
+ var lb=SB_STORE.get('logbook',[]); if(!Array.isArray(lb))lb=[];
+ if(!lb.length){$('logTotal').innerHTML='0 <small>flights logged</small>';return}
+ sessionFlights=lb.length;
+ var totH=0; lb.forEach(function(f){ if(f.durSec!=null)totH+=f.durSec/3600; else if(f.dur){var parts=String(f.dur).split(':').map(Number); if(parts.length===2)totH+=(parts[0]*60+parts[1])/3600; else if(parts.length===3)totH+=parts[0]+parts[1]/60+parts[2]/3600} });
+ $('logTotal').innerHTML=lb.length+' <small>flight(s) · '+totH.toFixed(1)+' hrs total on this device</small>';
+ $('logDetail').textContent='Flights recorded with REC are saved on this device and listed below. Export the last track as GPX from the Fly tab after landing.';
+ $('recentFlights').innerHTML=lb.slice(0,20).map(function(f){
+   var d=f.dateISO?new Date(f.dateISO):(f.when?new Date(f.when):null);
+   var mon=d&&!isNaN(d)?d.toLocaleDateString([],{month:'short'}).toUpperCase():'—';
+   var day=d&&!isNaN(d)?String(d.getDate()).padStart(2,'0'):'—';
+   var site=f.site||(f.where||'Flight').replace(/^Flight at /,'');
+   var durLbl='—';
+   if(f.durSec!=null){var mins=Math.round(f.durSec/60);durLbl=mins>=60?(Math.floor(mins/60)+' H '+String(mins%60).padStart(2,'0')+' MIN'):mins+' MIN'}
+   else if(f.dur)durLbl=f.dur;
+   var nums=durLbl+(f.distMi!=null?' · '+Number(f.distMi).toFixed(1)+' MI':'')+(f.maxAltFt?' · '+Number(f.maxAltFt).toLocaleString()+' FT':'');
+   var chip=f.ac||f.mode||'';
+   return '<div class="lb-card"><div class="lb-date"><div class="m">'+mon+'</div><div class="d">'+day+'</div></div><div class="lb-main"><div class="lb-site">'+escapeHtml(site)+'</div><div class="lb-nums">'+escapeHtml(nums)+'</div></div>'+(chip?'<div class="lb-wing">'+escapeHtml(chip)+'</div>':'')+'</div>';
+ }).join('');
+}
+// ---------- Preflight checklist (same store as the Brief checklist) ----------
+function renderFlyChecks(){
+ var arr=SB_STORE.get('checklist',null);
+ $('flyChecks').innerHTML=checks.map(function(c,i){var on=arr&&arr[i];return '<label class="flycheck'+(on?' done':'')+'"><input type="checkbox" data-fc="'+i+'"'+(on?' checked':'')+'><span class="box">✓</span><span>'+escapeHtml(c)+'</span></label>'}).join('');
+ $('flyChecks').querySelectorAll('input[type=checkbox]').forEach(function(b){b.addEventListener('change',function(){
+   var a=[]; $('flyChecks').querySelectorAll('input[type=checkbox]').forEach(function(x){a.push(x.checked)});
+   SB_STORE.set('checklist',a);
+   var boxes=document.querySelectorAll('#checklist input[type=checkbox]'); boxes.forEach(function(x,i){if(a[i]!=null)x.checked=a[i]});
+   renderFlyChecks();
+ })});
+}
 // ---------- On-device persistence: hangar, checklist, logbook ----------
-function renderLogbook(){var lb=SB_STORE.get('logbook',[]);if(!Array.isArray(lb)||!lb.length)return;sessionFlights=lb.length;$('logTotal').innerHTML=lb.length+' <small>flight(s) logged on this device</small>';$('logDetail').textContent='Flights recorded with REC are saved on this device and listed below. Export the last track as GPX from the Fly tab after landing.';$('recentFlights').innerHTML=lb.slice(0,10).map(function(f){return '<div class="factor"><span><strong>'+escapeHtml(f.where||'Flight')+'</strong><br><span class="muted">'+escapeHtml(f.when||'')+' \u00b7 Duration '+escapeHtml(f.dur||'')+' \u00b7 '+escapeHtml(f.mode||'')+'</span></span><span class="badge b-go">LOGGED</span></div>'}).join('')}
 (function(){
  var hg=SB_STORE.get('hangar',null);
  if(hg){if(hg.name!=null)$('hgName').value=hg.name;if(hg.tank!=null)$('hgTank').value=hg.tank;if(hg.burn!=null)$('hgBurn').value=hg.burn;if(hg.cruise!=null)$('hgCruise').value=hg.cruise;if(hg.reserve!=null){$('hgReserve').value=hg.reserve;$('reserveSel').value=hg.reserve}if(hg.mt){['mtPlug','mtBelt','mtWing','mtReserve'].forEach(function(id,i){if(hg.mt[i]!=null)$(id).value=hg.mt[i]})}if(hg.fuelStart!=null)$('fuelStart').value=hg.fuelStart;}
@@ -991,10 +1683,11 @@ function renderLogbook(){var lb=SB_STORE.get('logbook',[]);if(!Array.isArray(lb)
  $('hgReserve').addEventListener('change',saveHangar);$('reserveSel').addEventListener('change',saveHangar);
  var ck=SB_STORE.get('checklist',null);
  var boxes=document.querySelectorAll('#checklist input[type=checkbox]');
- boxes.forEach(function(b,i){if(ck&&ck[i])b.checked=true;b.addEventListener('change',function(){var arr=[];boxes.forEach(function(x){arr.push(x.checked)});SB_STORE.set('checklist',arr)})});
+ boxes.forEach(function(b,i){if(ck&&ck[i])b.checked=true;b.addEventListener('change',function(){var arr=[];boxes.forEach(function(x){arr.push(x.checked)});SB_STORE.set('checklist',arr);renderFlyChecks()})});
  window._sbSaveFlight=function(entry){var arr=SB_STORE.get('logbook',[]);if(!Array.isArray(arr))arr=[];arr.unshift(entry);SB_STORE.set('logbook',arr.slice(0,200))};
- renderLogbook();
+ renderLogbook(); renderFlyChecks(); syncEndurance();
 })();
+
 // ---------- Init ----------
 syncProfileTxt(); syncMaint(); updateRTH(); initLocation();
 </script>
