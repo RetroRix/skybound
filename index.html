@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.8 - hosted build 2026-12-17 - v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v7.9 - hosted build 2026-12-17 - v7.9: Fly cockpit map gains a heading-orientation toggle at Rick's request ("option to change heading on flying map. Like true north and such"): NORTH UP (true north at the top — the default, unchanged) or HEADING UP. Leaflet has no native rotation, so heading-up rotates the #flyMap container with a CSS transform (origin centre) scaled per-angle so the rotated corners always cover the cockpit box; track, range ring, home and position markers live inside the rotated element and stay geographically correct, while the map chips and the toggle itself are siblings of #flyMap and never rotate. Rotation is smoothed — course samples are vector-averaged and an rAF loop interpolates hdgDisp toward the target (no snapping/jitter); a null GPS course or speed under ~3 mph HOLDS the last good heading instead of spinning the map, and demo mode feeds the sim's course (its direction of travel) so the mode is fully demonstrable on the ground. The position marker counter-rotates in heading-up so it points up the screen. The toggle is a glove-sized chip on the cockpit map ("N ↑" / "HDG ↑"), the choice persists on-device (sb_flyOrient), map dragging is disabled while heading-up (the map is locked to the aircraft), switching back to north-up unwinds the rotation cleanly to 0, and the Head Home relative-bearing arrow and its math are untouched + v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -263,6 +263,8 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
 .flymapbox{position:relative;height:252px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:#0c1a2e}
 .flymapbox .lmap{position:absolute;inset:0;background:#0c1a2e}
 .mapchip{position:absolute;z-index:900;background:rgba(6,12,22,.85);border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:15px;font-weight:800;letter-spacing:1px;color:var(--ink);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orientbtn{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+#flyMap{will-change:transform}
 .pnr-strip{margin-top:10px;background:#7f1d1d;border:1px solid var(--red);color:#fecaca;border-radius:12px;padding:12px 14px;font-weight:800;line-height:1.5;font-size:16px}
 .zone{padding:12px 6px 8px;border-top:1px solid var(--line2);margin-top:12px}
 .alt-hero .num{font-size:84px;white-space:nowrap;font-weight:900;line-height:.98;letter-spacing:-2px;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -607,6 +609,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
         <div id="flyMap" class="lmap"></div>
         <span class="mapchip" style="left:12px;top:10px" id="homeStatus">⌂ HOME —</span>
         <span class="mapchip" style="right:12px;bottom:10px" id="insWind">WIND —</span>
+        <button class="mapchip orientbtn" id="orientBtn" style="left:12px;bottom:10px" onclick="toggleFlyOrient()" aria-label="Map orientation — tap to switch between north up and heading up">N ↑</button>
       </div>
       <div class="pnr-strip" id="pnrStrip" hidden>⛔ PAST THE POINT OF NO RETURN — with your reserve intact. Head home <em>now</em>, or pick a safe field and land out. Do not fly further out.</div>
       <div class="zone alt-hero">
@@ -733,7 +736,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   </div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.8-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v7.9-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -745,7 +748,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.8-pwa · 2026-12-17";
+var BUILD="v7.9-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1707,7 +1710,7 @@ function updateFlyMap(){
  var pts=flyTrack.map(function(p){return [p.lat,p.lon]});
  flyLine.setLatLngs(pts);
  if(homeLL){flyHomeMk.setLatLng(homeLL)}
- if(FLY.lastPos){flyPosMk.setLatLng(FLY.lastPos);flyPosMk.setIcon(posIcon(R.heading));if(!$('flyCockpit').hidden)flyMap.panTo(FLY.lastPos)}
+ if(FLY.lastPos){flyPosMk.setLatLng(FLY.lastPos);flyPosMk.setIcon(posIcon(flyIconRot()));lastIconRot=Math.round(flyIconRot());if(!$('flyCockpit').hidden)flyMap.panTo(FLY.lastPos)}
  updateFlyMapRing();
 }
 function updateFlyMapRing(){
@@ -1716,6 +1719,73 @@ function updateFlyMapRing(){
  if(GH.ringR!=null&&GH.ringR>0){flyRing.setRadius(GH.ringR*1609.34);var out=GH.dist!=null&&GH.dist>GH.ringR;flyRing.setStyle({color:out?'#ff5252':'#ffd21f'})}
  else flyRing.setRadius(0);
 }
+// ---------- Cockpit map orientation: NORTH UP (default) / HEADING UP ----------
+// Leaflet has no native rotation, so heading-up rotates the #flyMap container
+// itself (CSS transform, origin centre) and scales it just enough that the
+// rotated corners always cover the cockpit box. Track, ring, home and the
+// position marker all live inside the rotated element, so they stay
+// geographically correct; the chips and the orientation toggle are siblings
+// of #flyMap (inside .flymapbox) and never rotate. Heading samples come from
+// GPS course (real) or the demo course; a null fix or speed under ~3 mph
+// HOLDS the last good heading — stationary GPS course is noise and must not
+// spin the map. Samples are vector-averaged so the map cannot twitch.
+var flyOrient=SB_STORE.get('flyOrient','north'); if(flyOrient!=='hdg')flyOrient='north';
+var hdgVecX=0,hdgVecY=0,hdgTarget=null,hdgDisp=0,orientRaf=0,lastIconRot=null;
+function feedHeading(hdg,spdMph){
+ if(hdg==null||isNaN(hdg))return;
+ if(spdMph!=null&&spdMph<3)return; // too slow: course is meaningless — hold last good heading
+ var r=hdg*D2R,sx=Math.sin(r),cy=Math.cos(r); // east / north components of the course vector
+ if(hdgTarget==null){hdgVecX=sx;hdgVecY=cy}
+ else{hdgVecX=hdgVecX*0.55+sx*0.45;hdgVecY=hdgVecY*0.55+cy*0.45}
+ hdgTarget=(Math.atan2(hdgVecX,hdgVecY)/D2R+360)%360;
+}
+function hdgDelta(from,to){var d=(to-from)%360;if(d>180)d-=360;if(d<-180)d+=360;return d}
+// Position-marker icon rotation (the value posIcon() turns into a CSS rotate).
+// North-up keeps the long-standing behaviour (rotate by R.heading). Heading-up
+// counter-rotates against the map rotation so the marker points UP the screen.
+function flyIconRot(){return flyOrient==='hdg'?(hdgDisp-90):R.heading}
+function flyScaleFor(el,rotDeg){
+ var w=el.clientWidth||1,h=el.clientHeight||1,th=Math.abs(rotDeg%180)*D2R;
+ var c=Math.abs(Math.cos(th)),s=Math.abs(Math.sin(th));
+ return Math.max((w*c+h*s)/w,(w*s+h*c)/h)*1.03;
+}
+function applyFlyRotation(){
+ var el=$('flyMap'); if(!el)return;
+ el.style.transform='rotate('+(-hdgDisp).toFixed(2)+'deg) scale('+flyScaleFor(el,-hdgDisp).toFixed(3)+')';
+ if(flyPosMk&&flyOrient==='hdg'){var a=Math.round(hdgDisp-90);if(a!==lastIconRot){lastIconRot=a;flyPosMk.setIcon(posIcon(a))}}
+}
+function clearFlyRotation(){var el=$('flyMap');if(el)el.style.transform='';lastIconRot=null}
+function orientLoop(){
+ orientRaf=0;
+ var el=$('flyMap'); if(!el)return;
+ var cockpitOpen=!$('flyCockpit').hidden||!$('flyHH').hidden;
+ if(flyOrient==='hdg'&&cockpitOpen){
+   if(hdgTarget!=null){var d=hdgDelta(hdgDisp,hdgTarget);hdgDisp+=d*0.07;if(Math.abs(d)<0.1)hdgDisp=hdgTarget}
+   applyFlyRotation();
+   orientRaf=requestAnimationFrame(orientLoop);
+ } else if(el.style.transform){
+   // north-up (or flight over): unwind the short way to a whole turn (= 0 deg), then clear
+   var goal=Math.round(hdgDisp/360)*360,d2=goal-hdgDisp;
+   hdgDisp+=d2*0.18;
+   if(Math.abs(d2)<0.15){hdgDisp=goal;clearFlyRotation();if(flyMap)flyMap.invalidateSize()}
+   else{applyFlyRotation();orientRaf=requestAnimationFrame(orientLoop)}
+ }
+}
+function startOrientLoop(){if(!orientRaf)orientRaf=requestAnimationFrame(orientLoop)}
+function applyFlyOrient(){
+ var b=$('orientBtn'); if(b)b.textContent=flyOrient==='hdg'?'HDG ↑':'N ↑';
+ if(flyMap&&flyMap.dragging){if(flyOrient==='hdg')flyMap.dragging.disable();else flyMap.dragging.enable()}
+ if(flyMap)flyMap.invalidateSize();
+ startOrientLoop(); // runs the heading tracking, or the unwind back to 0 in north-up
+ updateFlyMap();
+}
+function toggleFlyOrient(){
+ flyOrient=flyOrient==='hdg'?'north':'hdg';
+ SB_STORE.set('flyOrient',flyOrient);
+ applyFlyOrient();
+ showToast(flyOrient==='hdg'?'Map: HEADING UP — your course points up the screen.':'Map: NORTH UP — true north at the top.');
+}
+(function(){var b=$('orientBtn'); if(b)b.textContent=flyOrient==='hdg'?'HDG ↑':'N ↑'})();
 // ---------- Flight recording: demo sim + real GPS (real flights run at real time) ----------
 var flying=false,secs=0,flyTimer=null,trackLL=[],SIM_RATE=20,sessionFlights=0; // SIM_RATE accelerates DEMO flights only
 function startFlight(){
@@ -1730,7 +1800,7 @@ function startFlight(){
  flying=true;
  $('gpsState').textContent=R.realGps?'GPS · REAL DEVICE':(R.gps?'GPS · DEMO':'GPS · NO DATA');
  $('gpsState').style.color=R.gps||R.realGps?'#2ee06f':'#ff5252';
- enterCockpitFS(); ensureFlyMap();
+ enterCockpitFS(); ensureFlyMap(); applyFlyOrient();
  setTimeout(function(){if(flyMap){flyMap.invalidateSize();updateFlyMap()}},90);
  if(R.realGps) showToast('Recording with real device GPS — home pins on first fix.');
  else showToast('Demo flight recording — home pinned at takeoff. Tick Real device GPS for a real flight.');
@@ -1742,6 +1812,7 @@ function flyTick(){
  if(!R.realGps){
    var hdgBase=R.flightMin<25?42:115; if(R.headHome&&R.bearing!=null)hdgBase=R.bearing;
    R.heading=(hdgBase+Math.sin(secs/45)*6+360)%360; var hwCur=headwindOn(R.heading); R.gs=Math.max(3,p.cruise-(hwCur||0)+Math.sin(secs/30)*1.5);
+   feedHeading(R.heading,R.gs); // demo course = the sim's direction of travel (posX/posY integrate along it)
    var step=R.gs*SIM_RATE/3600; R.posX+=Math.sin(R.heading*D2R)*step; R.posY+=Math.cos(R.heading*D2R)*step;
    R.distMi=Math.sqrt(R.posX*R.posX+R.posY*R.posY); R.bearing=(Math.atan2(-R.posX,-R.posY)/D2R+360)%360;
    var agl=Math.max(0,Math.round(620+Math.sin(secs/180)*180+Math.random()*30));
@@ -1774,7 +1845,7 @@ function downsampleTrack(pts){
 }
 function stopFlight(){
  if(!flying)return;
- flying=false; clearInterval(flyTimer); exitCockpitFS();
+ flying=false; clearInterval(flyTimer); exitCockpitFS(); clearFlyRotation();
  var p=acProfile(); var burned=Math.max(0,R.startFuel-(R.fuelRem!=null?R.fuelRem:R.startFuel));
  var entry={where:'Flight at '+loc.name,site:loc.name,when:new Date().toLocaleString(),dateISO:new Date().toISOString(),dur:fmtDur(secs),durSec:secs,distMi:Math.round(FLY.distMi*10)/10,maxAltFt:Math.round(FLY.maxAltFt),topSpd:Math.round(FLY.topSpdMph),mode:R.realGps?'Real GPS':'Demo',ac:($('hgName').value||'').trim(),fuelBurned:Math.round(burned*100)/100};
  var savedTrack=downsampleTrack(flyTrack); if(savedTrack)entry.track=savedTrack; // stored WITH the flight so the Hangar viewer can map/replay it later
@@ -1863,6 +1934,7 @@ $('realGpsToggle').addEventListener('change',function(e){
      if(flying&&!homeLL){homeLL=[la,lo];showToast('Real GPS: home pinned at takeoff — '+la.toFixed(4)+', '+lo.toFixed(4)+'.')}
      if(homeLL&&(flying||R.active)){ R.active=true;R.gps=true; R.distMi=distMi(la,lo,homeLL[0],homeLL[1]); R.bearing=brgTo(la,lo,homeLL[0],homeLL[1]);
        if(pos.coords.heading!=null&&!isNaN(pos.coords.heading))R.heading=pos.coords.heading;
+       feedHeading(pos.coords.heading,pos.coords.speed!=null?pos.coords.speed*2.237:null);
        if(pos.coords.speed!=null&&pos.coords.speed>=0){R.gs=pos.coords.speed*2.237;$('insSpd').textContent=Math.round(R.gs)}
        if(altFt!=null){$('insAlt').textContent=Math.round(altFt).toLocaleString(); if(liveWx)$('insAgl').textContent=Math.max(0,Math.round(altFt-liveWx.elevFt)).toLocaleString()}
        updateRTH(); }
