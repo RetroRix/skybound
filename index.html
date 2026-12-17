@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v6.2 - hosted build 2026-12-16 - QA fix pass: Live screen single-column at phone width (no card clip), RTH grid collapses on phones, taller desktop bottom clearance for the floating nav, map-fallback text clears the overlay chips -->
+<!-- SKYBOUND PWA v6.3 - hosted build 2026-12-16 - fix pass: Live screen single-column at phone width (no card clip), RTH grid collapses on phones, taller desktop bottom clearance for the floating nav, map-fallback text clears the overlay chips; map zoom control moved to bottom-right (clear of overlay pills), pin drops preserve map zoom/center (pan only, same zoom) -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -76,6 +76,13 @@ details{background:var(--card2);border-radius:12px;padding:12px 14px;margin-top:
 .fuelbar{position:relative;height:22px;background:#1e293b;border-radius:999px;overflow:hidden;margin:8px 0}.fuelbar i{display:block;height:100%;background:var(--green);transition:width .5s}.fuelbar.tight i{background:var(--amber)}.fuelbar.notenough i{background:var(--red)}
 .fuelneedmark{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 6px #000}
 .pnr{display:none;background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;border-radius:12px;padding:12px 14px;margin-top:12px;font-weight:700;line-height:1.5}.pnr.show{display:block}
+.rth-stack{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.rth-stack>div{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:18px 16px}
+.rth .tile-tag{color:#facc15;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.rth .tile-line{color:#cbd5e1;font-size:16px;line-height:1.5;margin-top:10px}
+.rth .tile-line strong{color:#fff}
+.rth details{margin-top:14px}
+.rth details p{color:#94a3b8;font-size:13px;line-height:1.6;margin:8px 0}
 .cockpit.headhome .dimmer{opacity:.18;filter:saturate(.4);pointer-events:none}.cockpit.headhome .rth .hh-grow{font-size:52px!important}
 .scen{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:12px;min-height:40px}
 .statusline{font-size:12px;color:var(--muted);margin-top:6px}.statusline button{min-height:36px;padding:6px 10px}
@@ -96,13 +103,15 @@ body.cockpit-fs main.wrap{padding:0;max-width:none}
 body.cockpit-fs #view-fly>h2,body.cockpit-fs #view-fly>p{display:none!important}
 body.cockpit-fs #cockpitBox{border-radius:0;border:0;min-height:100dvh}
 body.cockpit-fs .instr b{font-size:46px}
-body.cockpit-fs #view-fly .g3 .instr b{font-size:32px!important}
+body.cockpit-fs #view-fly .g3 .instr b{font-size:40px!important}
 body.cockpit-fs .instr span{font-size:12px}
 body.cockpit-fs #flyClock,body.cockpit-fs #homeStatus{font-size:17px;font-weight:700}
-body.cockpit-fs #rthTimeGS{font-size:38px!important}
+body.cockpit-fs #rthTimeGS{font-size:21px}
 body.cockpit-fs #rthHdgTxt{font-size:15px!important}
 body.cockpit-fs #rthHeadwind{font-size:15px!important}
 body.cockpit-fs .rth .lbl{font-size:12px}
+body.cockpit-fs .rth .tile-line{font-size:19px}
+body.cockpit-fs #rthFuelVerdict{font-size:46px}
 .mapbox.fs{position:fixed;inset:0;z-index:80;border-radius:0}
 .mapbox.fs #leafMap{height:100%!important}
 .mapbox:fullscreen{border-radius:0;background:#0b2a4a}
@@ -125,10 +134,11 @@ body.cockpit-fs .rth .lbl{font-size:12px}
  .cockpit{padding:12px}
  .instr{padding:12px 8px}
  .instr b{font-size:32px}
- #view-fly .g3.dimmer{grid-template-columns:repeat(3,1fr)}
+ #view-fly .g3.dimmer{grid-template-columns:1fr}
+ #view-fly .g4{grid-template-columns:1fr 1fr}
  #view-fly .g3 .instr{padding:12px 6px}
- #view-fly .g3 .instr b{font-size:26px!important}
- #rthTimeGS{font-size:32px!important}
+ #view-fly .g3 .instr b{font-size:34px!important}
+ #rthTimeGS{font-size:17px}
  .rec{width:84px;height:84px}
  #view-live .g2{grid-template-columns:1fr}
  #view-live .g2>*{min-width:0}
@@ -250,20 +260,20 @@ body.cockpit-fs .rth .lbl{font-size:12px}
       <div class="instr"><span>Flight Time</span><b id="insTime" style="font-size:28px">00:00</b><span>Auto takeoff detection on</span></div>
     </div>
     
-<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px 14px;margin-top:12px">
+<div class="dimmer" style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px 14px;margin-top:12px">
       <label style="color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:.05em">FUEL AT TAKEOFF (GAL)<br><input type="number" id="fuelStart" value="4.0" step="0.1" min="0" max="4.5" style="background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;width:110px;margin-top:4px"></label>
       <label style="color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:.05em">RESERVE ON LANDING<br><select id="reserveSel" style="background:#020617;border:1px solid #334155;color:#fff;border-radius:10px;padding:8px 10px;margin-top:4px"><option value="15">15 min</option><option value="30" selected>30 min (default)</option><option value="45">45 min</option><option value="60">60 min</option></select></label>
-      <p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.5;flex:1;min-width:200px">Aircraft profile (Hangar): <strong style="color:#fff" id="acProfileTxt">—</strong><br><span id="flyWindTxt">Live wind aloft for fuel math loads with the weather feed.</span></p>
-      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="realGpsToggle"><span><strong>Real device GPS</strong><br><span style="color:#94a3b8;font-size:12px">Use this device’s GPS for altitude, speed, heading &amp; Return-to-Home (home pins at REC — first fix after takeoff)</span></span></label>
-      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="gpsToggle" checked><span><strong>GPS + wind data (demo)</strong><br><span style="color:#94a3b8;font-size:12px">Demo toggle — turn off to see the no-data state</span></span></label>
+      <p style="margin:0;color:#94a3b8;font-size:13px;line-height:1.5;flex:1;min-width:200px">Aircraft profile (Hangar): <strong style="color:#fff" id="acProfileTxt">—</strong><br><span id="flyWindTxt">Wind: loads with the weather feed.</span></p>
+      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="realGpsToggle"><span><strong>Real device GPS</strong><br><span style="color:#94a3b8;font-size:12px">Alt, speed, heading &amp; Get Home from this device</span></span></label>
+      <label class="check" style="border:0;color:#e2e8f0;padding:4px 0"><input type="checkbox" id="gpsToggle" checked><span><strong>GPS + wind data (demo)</strong><br><span style="color:#94a3b8;font-size:12px">Demo data — off shows the no-data state</span></span></label>
     </div>
 
     <div class="rth nodata" id="rthPanel">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <h3 class="disp" style="font-size:24px">🏠 RETURN TO HOME — CAN I GET BACK?</h3>
+        <h3 class="disp" style="font-size:24px">🏠 GET HOME</h3>
         <span class="badge" id="rthStateBadge" style="background:#334155;color:#e2e8f0;font-size:13px;padding:8px 12px">STANDBY — HOME PINS AT TAKEOFF</span>
       </div>
-      <div class="grid g3" style="margin-top:14px;align-items:start">
+      <div class="rth-stack">
         <div style="text-align:center">
           <svg viewBox="0 0 200 200" style="width:190px;max-width:70vw" role="img" aria-label="Compass arrow to home">
             <circle cx="100" cy="100" r="94" fill="#0f172a" stroke="#334155" stroke-width="2"/>
@@ -275,39 +285,31 @@ body.cockpit-fs .rth .lbl{font-size:12px}
             <g id="rthArrowG"><polygon points="100,30 118,112 100,94 82,112" fill="#facc15" stroke="#854d0e" stroke-width="1.5"/></g>
             <circle cx="100" cy="100" r="7" fill="#fff"/>
           </svg>
-          <div class="lbl">Bearing to home</div><div class="big hh-grow" id="rthBearing" style="font-size:40px">—</div>
-          <div style="color:#cbd5e1;font-size:14px" id="rthHdgTxt">Your heading: — · Arrow = home, dashed = your nose</div>
-          <div class="lbl" style="margin-top:8px">Distance to home</div><div class="big hh-grow" id="rthDist" style="font-size:40px">—</div>
+          <div class="lbl">Bearing</div><div class="big hh-grow" id="rthBearing" style="font-size:44px">—</div>
+          <div style="color:#cbd5e1;font-size:15px;margin-top:4px" id="rthHdgTxt">HDG —</div>
+          <div class="lbl" style="margin-top:12px">Distance</div><div class="big hh-grow" id="rthDist" style="font-size:44px">—</div>
         </div>
         <div>
-          <div class="lbl">Time home — wind-corrected (the honest number)</div>
-          <div class="big hh-grow" id="rthTimeWind" style="font-size:48px;color:#facc15">—</div>
-          <p style="color:#cbd5e1;font-size:15px;line-height:1.6;margin:6px 0" id="rthHeadwind">Cruise minus headwind on the home bearing = your real speed home.</p>
-          <div class="lbl" style="margin-top:10px">Time home — at current ground speed</div>
-          <div class="big" id="rthTimeGS" style="font-size:28px">—</div>
-          <p style="color:#94a3b8;font-size:12px;line-height:1.5;margin:4px 0">Flattering if you’re running downwind — don’t plan on it.</p>
-          <div class="lbl" style="margin-top:10px">ETA home vs sunset / legal light</div>
-          <div style="color:#fff;font-weight:700;line-height:1.6" id="rthETA">—</div>
-          <div style="color:#cbd5e1;font-size:13px" id="rthLight">—</div>
-          <div class="lbl" style="margin-top:10px">Turn-home deadline</div>
-          <div style="color:#fff;font-weight:700" id="rthTurn">—</div>
+          <div class="lbl">Time home</div>
+          <div class="big hh-grow" id="rthTimeWind" style="font-size:56px;color:#facc15">—</div>
+          <div class="tile-tag">Wind-corrected</div>
+          <div class="tile-line">At ground speed: <strong id="rthTimeGS">—</strong></div>
+          <div class="tile-line" id="rthETA">—</div>
+          <div class="tile-line" id="rthLight" style="margin-top:2px">—</div>
+          <div class="tile-line">Turn home: <strong id="rthTurn">—</strong></div>
         </div>
         <div>
-          <div class="lbl">Fuel remaining</div>
-          <div class="big hh-grow" id="rthFuelRem" style="font-size:40px">—</div>
+          <div class="lbl">Fuel left</div>
+          <div class="big hh-grow" id="rthFuelRem" style="font-size:48px">—</div>
           <div class="fuelbar" id="rthFuelBarWrap"><i id="rthFuelBar" style="width:0%"></i><span class="fuelneedmark" id="rthFuelMark" style="left:50%"></span></div>
-          <div style="color:#94a3b8;font-size:12px">White tick = fuel needed to get home <em>plus</em> your reserve. Bar must stay right of the tick.</div>
-          <div style="color:#cbd5e1;line-height:1.7;margin-top:10px;font-size:14px">
-            Fuel needed to get home: <strong style="color:#fff" id="rthFuelNeed">—</strong><br>
-            Your reserve (<span id="rthReserveTxt">30</span> min): <strong style="color:#fff" id="rthReserveGal">—</strong><br>
-            Endurance remaining: <strong style="color:#fff" id="rthEndurance">—</strong>
-          </div>
-          <div id="rthFuelVerdict" style="margin-top:10px;font-weight:900;font-size:22px;color:#94a3b8">—</div>
-          <p style="color:#94a3b8;font-size:12px;line-height:1.5" id="rthFuelWhy">Enter fuel at preflight, then launch — the verdict updates every second.</p>
+          <div id="rthFuelVerdict" style="margin-top:12px;font-weight:900;font-size:38px;line-height:1.1;color:#94a3b8">—</div>
+          <div class="tile-line">Needed to get home: <strong id="rthFuelNeed">—</strong></div>
+          <div class="tile-line">Reserve (<span id="rthReserveTxt">30</span> min): <strong id="rthReserveGal">—</strong></div>
+          <div class="tile-line">Endurance: <strong id="rthEndurance">—</strong></div>
         </div>
       </div>
       <div style="margin-top:16px;background:#020617;border:1px solid #1e293b;border-radius:14px;padding:10px">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="lbl">Make-it-home ring — how far you can be and still return with reserve</span><span style="color:#facc15;font-weight:800;font-size:13px" id="ringLabel">Ring: —</span></div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="lbl">Range ring</span><span style="color:#facc15;font-weight:800;font-size:13px" id="ringLabel">Ring: —</span></div>
         <svg id="rthRingSvg" viewBox="0 0 320 200" style="width:100%;height:200px" role="img" aria-label="Range ring map centred on home">
           <circle id="ringCircle" cx="160" cy="100" r="60" fill="rgba(34,197,94,.10)" stroke="#22c55e" stroke-width="2" stroke-dasharray="7 5"/>
           <circle cx="160" cy="100" r="6" fill="#facc15"/>
@@ -326,9 +328,17 @@ body.cockpit-fs .rth .lbl{font-size:12px}
         <button class="scen" onclick="previewRTH('pnr')">Point of no return</button>
         <button class="scen" onclick="clearPreview()">Clear preview</button>
       </div>
+      <details>
+        <summary>How this works</summary>
+        <p id="rthHeadwind">Cruise minus headwind on the home bearing = your real speed home.</p>
+        <p>White tick on the fuel bar = fuel needed to get home <em>plus</em> your reserve. The bar must stay right of the tick.</p>
+        <p>The big TIME HOME number is wind-corrected — cruise minus the live headwind on the home bearing. The ground-speed time flatters you if you’re running downwind — don’t plan on it.</p>
+        <p>Compass: the yellow arrow points home; the dashed line is your nose (your heading).</p>
+        <p id="rthFuelWhy">Enter fuel at preflight, then launch — the verdict updates every second.</p>
+      </details>
     </div>
 
-    <div class="dimmer" style="display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap"><button class="rec" id="recBtn">REC</button><div><p style="margin:0;color:#cbd5e1;max-width:420px;line-height:1.6" id="recMsg"><strong style="color:#fff">One tap records everything:</strong> track, altitude, vario, wind estimate, logbook entry on landing. Home auto-pins at takeoff.</p><button class="btn red" style="margin-top:10px" onclick="showSOS()">SOS — Share My Location</button><p id="sosMsg" style="color:#fca5a5;margin-top:8px"></p></div></div>
+    <div class="dimmer" style="display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap"><button class="rec" id="recBtn">REC</button><div><p style="margin:0;color:#cbd5e1;max-width:420px;line-height:1.6" id="recMsg"><strong style="color:#fff">One tap records everything:</strong> track, altitude, vario, wind, logbook entry on landing.</p><button class="btn red" style="margin-top:10px" onclick="showSOS()">SOS — Share My Location</button><p id="sosMsg" style="color:#fca5a5;margin-top:8px"></p></div></div>
     <canvas id="trackCanvas" class="dimmer" width="1000" height="180" style="width:100%;height:180px;background:#020617;border:1px solid #1e293b;border-radius:14px;margin-top:16px"></canvas>
   </div>
 </section>
@@ -366,7 +376,7 @@ body.cockpit-fs .rth .lbl{font-size:12px}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v6.2-pwa · 2026-12-16 · Live-at-open</span></p>
+<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v6.3-pwa · 2026-12-16 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -378,7 +388,7 @@ body.cockpit-fs .rth .lbl{font-size:12px}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v6.2-pwa · 2026-12-16";
+var BUILD="v6.3-pwa · 2026-12-16";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -429,14 +439,14 @@ $('saveFavBtn').addEventListener('click',function(){
  if(userFavs.some(function(f){return Math.abs(f.lat-loc.lat)<0.001&&Math.abs(f.lon-loc.lon)<0.001})){showToast('That place is already in your favorites.');return}
  userFavs.push({name:loc.name,lat:loc.lat,lon:loc.lon}); SB_STORE.set('favs',userFavs); renderFavs(); showToast('Saved to favorites: '+loc.name);
 });
-function setLocation(name,lat,lon,load){
+function setLocation(name,lat,lon,load,keepView){
  loc={name:name,lat:lat,lon:lon}; SB_STORE.set('loc',{name:name,lat:lat,lon:lon});
  $('gpsNote').textContent='';
  $('locBtnName').textContent=name;
  $('locCoords').textContent=lat.toFixed(4)+", "+lon.toFixed(4)+" · "+name;
  $('pinLat').value=lat.toFixed(4); $('pinLon').value=lon.toFixed(4);
  $('mapLoc').textContent=name.toUpperCase();
- if(typeof leafMap!=='undefined'&&leafMap){leafMap.setView([lat,lon],9); if(launchMk)launchMk.setLatLng([lat,lon]); loadGrid();}
+ if(typeof leafMap!=='undefined'&&leafMap){if(launchMk)launchMk.setLatLng([lat,lon]); if(keepView){if(!leafMap.getBounds().contains([lat,lon]))leafMap.panTo([lat,lon]);}else{leafMap.setView([lat,lon],9);} loadGrid();}
  if(load) loadAllLive(false);
 }
 
@@ -471,7 +481,7 @@ function renderSearchResults(list){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 $('searchBtn').addEventListener('click',searchPlaces);
 $('placeSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchPlaces()}});
-$('pinBtn').addEventListener('click',function(){var la=parseFloat($('pinLat').value),lo=parseFloat($('pinLon').value);if(isNaN(la)||isNaN(lo)||la<-90||la>90||lo<-180||lo>180){showToast('Enter a valid pin: latitude -90…90, longitude -180…180.');return}setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true);showToast('Pin set — loading live data for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
+$('pinBtn').addEventListener('click',function(){var la=parseFloat($('pinLat').value),lo=parseFloat($('pinLon').value);if(isNaN(la)||isNaN(lo)||la<-90||la>90||lo<-180||lo>180){showToast('Enter a valid pin: latitude -90…90, longitude -180…180.');return}setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true);showToast('Pin set — loading live data for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
 $('refreshBtn').addEventListener('click',function(){loadAllLive(true);showToast('Refreshing all live feeds for '+loc.name+'…')});
 $('profileSel').addEventListener('change',function(){SB_STORE.set('profile',this.value);if(liveWx)renderVerdict()});
 var _sbProf=SB_STORE.get('profile',null); if(_sbProf&&LIMITS[_sbProf])$('profileSel').value=_sbProf;
@@ -502,7 +512,7 @@ function failWeatherCards(msg){
  $('metroTxt').innerHTML=note; $('metroVerdict').innerHTML='<span class="badge b-no">FEED FAILED</span>';
  $('metroSvg').innerHTML='<text x="8" y="70" fill="currentColor" font-size="13">Meteogram unavailable — live feed failed. Retry above.</text>';
  $('daTxt').innerHTML='Density altitude needs live temperature, pressure and elevation — '+note;
- $('flyWindTxt').textContent='Live wind aloft unavailable — forecast feed failed. Return-to-Home shows — for wind-corrected time home until the feed recovers — never a made-up zero.';
+ $('flyWindTxt').textContent='Wind unavailable — feed failed. Get Home shows — for wind-corrected time until it recovers.';
  $('heroPill').textContent='● LIVE FETCH FAILED — NO DATA SHOWN FOR FORECAST CARDS';
 }
 function parseOpenMeteo(j){
@@ -725,11 +735,12 @@ function starIcon(){return L.divIcon({className:'',html:'<div style="font-size:2
 function ensureMap(){
  if(leafMap){leafMap.invalidateSize();return}
  if(!window.L){var f=$('leafMap'); if(f)f.innerHTML='<p style="color:#fff;padding:96px 16px 16px;line-height:1.6">The map library could not load (connection) — location, verdict and brief still work. Reload to retry the map.</p>'; return}
- leafMap=L.map('leafMap',{scrollWheelZoom:false}).setView([loc.lat,loc.lon],9);
+ leafMap=L.map('leafMap',{scrollWheelZoom:false,zoomControl:false}).setView([loc.lat,loc.lon],9);
+ L.control.zoom({position:'bottomright'}).addTo(leafMap);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
  arrowLayer=L.layerGroup().addTo(leafMap);
  launchMk=L.marker([loc.lat,loc.lon],{icon:starIcon()}).addTo(leafMap);
- leafMap.on('click',function(e){var la=e.latlng.lat,lo=e.latlng.lng; setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true); showToast('Pin dropped — live data loading for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
+ leafMap.on('click',function(e){var la=e.latlng.lat,lo=e.latlng.lng; setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true); showToast('Pin dropped — live data loading for '+la.toFixed(3)+', '+lo.toFixed(3)+'.')});
  loadGrid(); loadRainViewer();
 }
 async function loadGrid(){
@@ -799,12 +810,12 @@ function updateRTH(){
  var p=acProfile(),resMin=reserveMin(),w=windNow();
  $('rthReserveTxt').textContent=resMin; var reserveGal=p.burn*resMin/60; $('rthReserveGal').textContent=reserveGal.toFixed(2)+' gal';
  if(!R.active){
-   $('rthBearing').textContent='—';$('rthDist').textContent='—';$('rthHdgTxt').textContent='Your heading: — · Arrow = home, dashed = your nose';
+   $('rthBearing').textContent='—';$('rthDist').textContent='—';$('rthHdgTxt').textContent='HDG —';
    $('rthTimeWind').textContent='—';$('rthTimeGS').textContent='—';$('rthETA').textContent='—';$('rthLight').textContent='—';$('rthTurn').textContent='—';
    $('rthHeadwind').textContent='Cruise '+p.cruise+' mph − live headwind on the home bearing = your real speed home.';
-   $('rthFuelRem').textContent=R.startFuel.toFixed(1)+' gal loaded'; $('rthFuelBar').style.width=Math.min(100,R.startFuel/p.tank*100)+'%'; $('rthFuelBarWrap').className='fuelbar'; $('rthFuelMark').style.left='50%';
+   $('rthFuelRem').textContent=R.startFuel.toFixed(1)+' gal'; $('rthFuelBar').style.width=Math.min(100,R.startFuel/p.tank*100)+'%'; $('rthFuelBarWrap').className='fuelbar'; $('rthFuelMark').style.left='50%';
    $('rthFuelNeed').textContent='—'; $('rthEndurance').textContent=fmtMin(R.startFuel/p.burn*60)+' of flying loaded';
-   $('rthFuelVerdict').textContent='READY WHEN YOU ARE'; $('rthFuelVerdict').style.color='#94a3b8'; $('rthFuelWhy').textContent='Home auto-pins at takeoff. Fuel burn starts at REC — set takeoff fuel above. Wind is live for '+loc.name+'.';
+   $('rthFuelVerdict').textContent='READY'; $('rthFuelVerdict').style.color='#94a3b8'; $('rthFuelWhy').textContent='Home auto-pins at takeoff. Fuel burn starts at REC — set takeoff fuel above. Wind is live for '+loc.name+'.';
    $('ringLabel').textContent='Ring: —'; $('ringStateTxt').textContent='Start REC or pick a preview — the ring draws from live fuel + live wind'; $('pnrBanner').className='pnr';$('pnrBanner').style.display='none';
    $('insHome').textContent='—'; $('insHomeSub').textContent='Start REC to calculate'; setPanelState('nodata','STANDBY — HOME PINS AT TAKEOFF','#334155'); $('homeStatus').textContent='HOME: NOT SET — PINS AT TAKEOFF'; return;
  }
@@ -820,7 +831,7 @@ function updateRTH(){
  var tWind=(gsHome!=null&&gsHome>2)?dist/gsHome*60:null; var tGS=(R.gs&&R.gs>2)?dist/R.gs*60:null;
  var fuelRem=R.fuelRem, fuelNeed=tWind!=null?tWind/60*p.burn:null; var fuelAfter=fuelNeed!=null?fuelRem-fuelNeed:null; var enduranceMin=fuelRem/p.burn*60;
  $('rthBearing').textContent=Math.round(brg)+'° '+cardinal(brg); $('rthDist').textContent=dist.toFixed(1)+' mi';
- $('rthHdgTxt').textContent='Your heading: '+(R.heading!=null?Math.round(R.heading)+'° '+cardinal(R.heading):'—')+' · Arrow = home, dashed = your nose';
+ $('rthHdgTxt').textContent='HDG '+(R.heading!=null?Math.round(R.heading)+'° '+cardinal(R.heading):'—');
  $('rthArrowG').setAttribute('transform','rotate('+brg+' 100 100)'); $('rthHdgG').setAttribute('transform','rotate('+(R.heading||0)+' 100 100)');
  $('homeStatus').textContent='HOME: TAKEOFF POINT · '+dist.toFixed(1)+' MI · BRG '+Math.round(brg)+'°';
  $('rthTimeWind').textContent=tWind!=null?fmtMin(tWind):'—'; $('rthTimeGS').textContent=tGS!=null?fmtMin(tGS):'—';
