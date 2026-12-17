@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.0 - hosted build 2026-12-16 - Windy-grade weather map (animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet) + Gaggle-grade Fly (preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards); Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved from v6.5 -->
+<!-- SKYBOUND PWA v7.1 - hosted build 2026-12-17 - v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -362,6 +362,17 @@ body.cockpit-fs .duo .num{font-size:52px}
 .gpsok{white-space:nowrap}
 #fsBtnFly{flex:0 0 auto;padding:8px 12px;font-size:13px;white-space:nowrap}
 
+/* ===== v7.1: map side menus auto-hide — slide off-edge after ~4s idle, slim edge tabs to recall; Exit pill clears the rail ===== */
+.map-altbox,.map-rail{transition:transform .38s cubic-bezier(.32,.9,.3,1)}
+.map-altbox.autohide{transform:translate(calc(-100% - 16px),-56%)}
+.map-rail.autohide{transform:translate(calc(100% + 16px),-56%)}
+.map-tab{position:absolute;top:50%;transform:translateY(-50%);z-index:949;display:flex;align-items:center;justify-content:center;min-height:64px;min-width:28px;padding:12px 5px;border:1px solid rgba(140,170,220,.38);background:rgba(7,13,26,.8);color:#cfe0f7;font-size:10.5px;font-weight:800;letter-spacing:.16em;writing-mode:vertical-rl;cursor:pointer;backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s}
+.map-tab.on{opacity:1;pointer-events:auto}
+#altTab{left:0;border-left:0;border-radius:0 12px 12px 0}
+#railTab{right:0;border-right:0;border-radius:12px 0 0 12px}
+.map-exit{right:88px;transition:right .38s cubic-bezier(.32,.9,.3,1)}
+.mapbox.rail-gone .map-exit{right:10px}
+
 </style>
 </head>
 <body>
@@ -470,6 +481,8 @@ body.cockpit-fs .duo .num{font-size:52px}
       <button class="zbtn" id="zoomIn" aria-label="Zoom in">+</button>
       <button class="zbtn" id="zoomOut" aria-label="Zoom out">−</button>
     </div>
+    <button class="map-tab" id="altTab" aria-label="Show altitude menu">ALT</button>
+    <button class="map-tab" id="railTab" aria-label="Show layers menu">LAYERS</button>
     <div class="map-legend" id="mapLegend"><div class="cap" id="legCap">WIND · MPH</div><div class="bar" id="legBar"></div><div class="ticks" id="legTicks"><span>0</span><span>10</span><span>20</span><span>30+</span></div></div>
     <div class="map-note" id="mapNote" hidden></div>
     <button id="mapExitFs" class="map-exit" hidden onclick="exitMapFS()">✕ Exit</button>
@@ -653,7 +666,7 @@ body.cockpit-fs .duo .num{font-size:52px}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v7.0-pwa · 2026-12-16 · Live-at-open</span></p>
+<p class="footer"><strong>Live data sources — fetched in your browser at open, on location change, and on Refresh:</strong> Forecast, pressure-level winds aloft, sunrise/sunset &amp; 7-day outlook — <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CORS-open, no key). Place search &amp; reverse geocoding — <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">Nominatim / OpenStreetMap</a> (throttled to ~1 req/s). METAR/TAF — <a href="https://aviationweather.gov/" target="_blank" rel="noopener">AviationWeather.gov</a>: nearest-station lookup by bounding box, then live METAR/TAF by station ID; if no station is near your pin, that card alone says so. Alerts (US) — <a href="https://api.weather.gov/" target="_blank" rel="noopener">api.weather.gov (NWS)</a>. NOTAM/TFR/SIGMET have no reliable CORS-open live feed from a static page — use the official links in Brief; Skybound never invents them. If a live fetch fails, the last-good result for that location (saved on this device) shows as <em>stale</em> with its fetch time — never presented as fresh. Always verify with official sources before flight. <span class="mono" id="footBuild">Build v7.1-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -665,7 +678,7 @@ body.cockpit-fs .duo .num{font-size:52px}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.0-pwa · 2026-12-16";
+var BUILD="v7.1-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -680,7 +693,7 @@ var fetchTimes={};
 var D2R=Math.PI/180;
 function $(id){return document.getElementById(id)}
 function showToast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3200)}
-function go(v){var lp=$('locPanel');if(lp)lp.hidden=true;document.querySelectorAll('.view').forEach(function(e){e.classList.remove('active')});$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.dataset.view===v)});window.scrollTo({top:0,behavior:'smooth'});try{history.replaceState(null,'','#'+v)}catch(e){}if(v==='fly'&&typeof lockWake==='function')lockWake();if(v!=='fly'&&typeof flying!=='undefined'&&!flying&&typeof unlockWake==='function')unlockWake();if(v==='map'){ensureMap();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},80)}}
+function go(v){var lp=$('locPanel');if(lp)lp.hidden=true;document.querySelectorAll('.view').forEach(function(e){e.classList.remove('active')});$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.dataset.view===v)});window.scrollTo({top:0,behavior:'smooth'});try{history.replaceState(null,'','#'+v)}catch(e){}if(v==='fly'&&typeof lockWake==='function')lockWake();if(v!=='fly'&&typeof flying!=='undefined'&&!flying&&typeof unlockWake==='function')unlockWake();if(v==='map'){ensureMap();pokeMapMenus();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},80)}}
 function cacheKey(suffix){return loc.lat.toFixed(2)+","+loc.lon.toFixed(2)+":"+suffix}
 function setLiveStatus(state,msg){$('liveDot').className='live-dot'+(state==='stale'?' stale':state==='err'?' err':'');$('fetchStatus').textContent=msg}
 async function fetchRetry(url,opts,timeoutMs){
@@ -1015,12 +1028,14 @@ function ensureMap(){
  leafMap.attributionControl.setPrefix(false);
  baseTileL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,className:'sb-dark-tiles',attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
  launchMk=L.marker([loc.lat,loc.lon],{icon:starIcon()}).addTo(leafMap);
- leafMap.on('click',function(e){openSpot(e.latlng.lat,e.latlng.lng)});
+ leafMap.on('click',function(e){hideMapMenus();openSpot(e.latlng.lat,e.latlng.lng)});
+ leafMap.on('dragstart zoomstart',function(){hideMapMenus()});
  leafMap.on('moveend zoomend resize',function(){sizeWindCanvas();if(!M.anim)drawStaticArrows();});
  leafMap.on('movestart zoomstart',function(){var cv=$('windCv');if(cv&&!M.anim){var x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height)}});
  sizeWindCanvas();
  loadGrid(); loadRainViewer();
  startParticleLoop();
+ pokeMapMenus();
 }
 function sizeWindCanvas(){var cv=$('windCv'),box=$('mapBox');if(!cv||!box)return;var w=box.clientWidth,h=box.clientHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cv.style.width=w+'px';cv.style.height=h+'px'}}
 // ----- forecast grid: ONE request, 5x5 points, cached -----
@@ -1340,6 +1355,27 @@ $('zoomIn').addEventListener('click',function(){if(leafMap)leafMap.zoomIn()});
 $('zoomOut').addEventListener('click',function(){if(leafMap)leafMap.zoomOut()});
 $('sheetX').addEventListener('click',function(e){e.stopPropagation();closeSpot()});
 $('sheetUse').addEventListener('click',function(){if(!M.spot)return;var la=M.spot.lat,lo=M.spot.lon;closeSpot();setLocation('Dropped pin ('+la.toFixed(3)+', '+lo.toFixed(3)+')',la,lo,true,true);showToast('Location set to the dropped pin — live data loading for this spot.')});
+
+// ----- v7.1: map side menus auto-hide (per-session only — nothing persisted) -----
+// Each menu slides off its edge after ~4s without interaction, leaving a slim
+// edge tab. Tapping the tab, or interacting with the menu, restarts its timer.
+// Dragging / pinch-zooming / tapping the map itself hides both at once.
+var MENU_IDLE_MS=4000;
+function syncExitOffset(){var b=$('mapBox');if(b&&typeof railMenu!=='undefined')b.classList.toggle('rail-gone',railMenu.isHidden())}
+function menuCtl(boxId,tabId){
+ var box=$(boxId),tab=$(tabId),timer=null;
+ function arm(){if(timer)clearTimeout(timer);timer=setTimeout(hide,MENU_IDLE_MS)}
+ function show(){box.classList.remove('autohide');tab.classList.remove('on');arm();syncExitOffset()}
+ function hide(){box.classList.add('autohide');tab.classList.add('on');if(timer){clearTimeout(timer);timer=null}syncExitOffset()}
+ function poke(){if(box.classList.contains('autohide'))show();else arm()}
+ box.addEventListener('pointerdown',function(){poke()});
+ tab.addEventListener('pointerdown',function(e){e.stopPropagation()});
+ tab.addEventListener('click',function(e){e.stopPropagation();show()});
+ return {show:show,hide:hide,poke:poke,isHidden:function(){return box.classList.contains('autohide')}};
+}
+var altMenu=menuCtl('altBox','altTab'),railMenu=menuCtl('layerRail','railTab');
+function pokeMapMenus(){altMenu.show();railMenu.show()}
+function hideMapMenus(){altMenu.hide();railMenu.hide()}
 
 </script>
 <script>
