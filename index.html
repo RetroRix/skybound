@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.3 - hosted build 2026-12-17 - v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v7.4 - hosted build 2026-12-17 - v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -383,6 +383,32 @@ body.cockpit-fs{overflow:hidden}
 body.cockpit-fs #cockpitBox{position:fixed;inset:0;height:100vh;height:100dvh;overflow-y:auto;z-index:200}
 body.cockpit-fs #flyHH{min-height:100%;border-radius:0}
 
+/* ===== v7.4: standalone safe-area fix (Rick, installed web app: header/location pill unreachable on every tab)
+   + map dismiss-tap contract (a tap that dismisses a menu must never move the pin).
+   Bug 1 root cause: status-bar-style is black-translucent + viewport-fit=cover, so in the installed
+   (standalone) app the page starts at screen y=0 UNDER the iOS status bar — and nothing consumed
+   env(safe-area-inset-top). Measured on v7.3 with a simulated 47px inset: .top padding-top 0px and
+   #locBtn occupying y=6..46 — the ENTIRE location button inside the 47px status-bar zone iOS reserves
+   for the system (taps there never reach web content). In a browser tab Safari reserves that space and
+   env() is 0, which is why it only broke after Add to Home Screen. env() padding is 0 in browsers, so
+   these rules are no-ops there and only take effect where an inset actually exists. ===== */
+.top{padding-top:env(safe-area-inset-top,0px)}
+.mapbox.fs .map-top,.mapbox:fullscreen .map-top{top:calc(10px + env(safe-area-inset-top,0px))}
+.mapbox.fs .map-exit,.mapbox:fullscreen .map-exit{top:calc(10px + env(safe-area-inset-top,0px))}
+.mapbox.fs .map-cond,.mapbox:fullscreen .map-cond{top:calc(64px + env(safe-area-inset-top,0px))}
+body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
+/* Bug 2: edge tabs become true toggles — always visible/tappable, docked at the screen edge in BOTH
+   states; the menus park 44px in from the edge so a tab never sits under its own menu, and the
+   auto-hide slide distance grows to clear the new offset (v7.1 sliver lesson). Exit pill offset
+   follows the rail (rail outer edge now at 44+70=114px). */
+.map-altbox{left:44px}
+.map-rail{right:44px}
+.map-altbox.autohide{transform:translate(calc(-100% - 52px),-56%)}
+.map-rail.autohide{transform:translate(calc(100% + 52px),-56%)}
+.map-tab{opacity:1;pointer-events:auto}
+.map-tab.open{background:var(--accent);color:#131a29;border-color:var(--accent)}
+.map-exit{right:122px}
+
 </style>
 </head>
 <body>
@@ -491,8 +517,8 @@ body.cockpit-fs #flyHH{min-height:100%;border-radius:0}
       <button class="zbtn" id="zoomIn" aria-label="Zoom in">+</button>
       <button class="zbtn" id="zoomOut" aria-label="Zoom out">−</button>
     </div>
-    <button class="map-tab" id="altTab" aria-label="Show altitude menu">ALT</button>
-    <button class="map-tab" id="railTab" aria-label="Show layers menu">LAYERS</button>
+    <button class="map-tab" id="altTab" aria-label="Altitude menu — tap to show or hide" aria-expanded="true">ALT</button>
+    <button class="map-tab" id="railTab" aria-label="Layers menu — tap to show or hide" aria-expanded="true">LAYERS</button>
     <div class="map-legend" id="mapLegend"><div class="cap" id="legCap">WIND · MPH</div><div class="bar" id="legBar"></div><div class="ticks" id="legTicks"><span>0</span><span>10</span><span>20</span><span>30+</span></div></div>
     <div class="map-note" id="mapNote" hidden></div>
     <button id="mapExitFs" class="map-exit" hidden onclick="exitMapFS()">✕ Exit</button>
@@ -676,7 +702,7 @@ body.cockpit-fs #flyHH{min-height:100%;border-radius:0}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.3-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v7.4-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -688,7 +714,7 @@ body.cockpit-fs #flyHH{min-height:100%;border-radius:0}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.3-pwa · 2026-12-17";
+var BUILD="v7.4-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1038,7 +1064,7 @@ function ensureMap(){
  leafMap.attributionControl.setPrefix(false);
  baseTileL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,className:'sb-dark-tiles',attribution:'© OpenStreetMap contributors'}).addTo(leafMap);
  launchMk=L.marker([loc.lat,loc.lon],{icon:starIcon()}).addTo(leafMap);
- leafMap.on('click',function(e){hideMapMenus();openSpot(e.latlng.lat,e.latlng.lng)});
+ leafMap.on('click',function(e){if(anyMapMenuOpen()){hideMapMenus();return}openSpot(e.latlng.lat,e.latlng.lng)});
  leafMap.on('dragstart zoomstart',function(){hideMapMenus()});
  leafMap.on('moveend zoomend resize',function(){sizeWindCanvas();if(!M.anim)drawStaticArrows();});
  leafMap.on('movestart zoomstart',function(){var cv=$('windCv');if(cv&&!M.anim){var x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height)}});
@@ -1375,17 +1401,18 @@ function syncExitOffset(){var b=$('mapBox');if(b&&typeof railMenu!=='undefined')
 function menuCtl(boxId,tabId){
  var box=$(boxId),tab=$(tabId),timer=null;
  function arm(){if(timer)clearTimeout(timer);timer=setTimeout(hide,MENU_IDLE_MS)}
- function show(){box.classList.remove('autohide');tab.classList.remove('on');arm();syncExitOffset()}
- function hide(){box.classList.add('autohide');tab.classList.add('on');if(timer){clearTimeout(timer);timer=null}syncExitOffset()}
+ function show(){box.classList.remove('autohide');tab.classList.add('open');tab.setAttribute('aria-expanded','true');arm();syncExitOffset()}
+ function hide(){box.classList.add('autohide');tab.classList.remove('open');tab.setAttribute('aria-expanded','false');if(timer){clearTimeout(timer);timer=null}syncExitOffset()}
  function poke(){if(box.classList.contains('autohide'))show();else arm()}
  box.addEventListener('pointerdown',function(){poke()});
  tab.addEventListener('pointerdown',function(e){e.stopPropagation()});
- tab.addEventListener('click',function(e){e.stopPropagation();show()});
+ tab.addEventListener('click',function(e){e.stopPropagation();if(box.classList.contains('autohide'))show();else hide()});
  return {show:show,hide:hide,poke:poke,isHidden:function(){return box.classList.contains('autohide')}};
 }
 var altMenu=menuCtl('altBox','altTab'),railMenu=menuCtl('layerRail','railTab');
 function pokeMapMenus(){altMenu.show();railMenu.show()}
 function hideMapMenus(){altMenu.hide();railMenu.hide()}
+function anyMapMenuOpen(){return !altMenu.isHidden()||!railMenu.isHidden()}
 
 </script>
 <script>
