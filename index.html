@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v7.4 - hosted build 2026-12-17 - v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v7.5 - hosted build 2026-12-17 - v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -546,11 +546,11 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
       </div>
     </div>
   </div>
-  <p class="muted" style="font-size:13px">Tap any spot on the map for its 48-hour meteogram and winds aloft — the map stays visible above the sheet. Wind field: one live Open-Meteo forecast grid (5×5 around your location) with real pressure-level winds — 950 / 925 / 850 hPa drive the 1,000 / 2,000 / 3,000 ft levels; if pressure-level data is ever unavailable for an area, the map says so and shows surface only — it never invents aloft winds. Radar &amp; satellite: RainViewer live.</p>
+  <p class="muted" style="font-size:13px">Tap any spot on the map for its 48-hour meteogram and winds aloft — the map stays visible above the sheet. Wind field: one live Open-Meteo forecast grid (5×5 around your location) with real pressure-level winds — 950 / 925 / 850 hPa drive the 1,000 / 2,000 / 3,000 ft levels; if pressure-level data is ever unavailable for an area, the map says so and shows surface only — it never invents aloft winds. Radar: RainViewer live. Satellite: NASA GIBS (NOAA GOES / JMA Himawari).</p>
 </section>
 
 <section id="view-brief" class="view">
-  <h2 class="disp" style="font-size:34px;margin:4px 0">Brief — full depth, readable</h2><p class="muted">Decoded first, raw underneath. Live sources: AviationWeather.gov (station lookup by bounding box, then METAR/TAF by station), NWS, Open-Meteo. Each feed retries once and fails alone.</p>
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Brief — full depth, readable</h2><p class="muted">Decoded first, raw underneath. Live sources: NWS api.weather.gov (nearest-station METAR), MET Norway (TAF), Open-Meteo. Each feed retries once and fails alone.</p>
   <div class="grid g2">
     <div class="card"><h3>METAR — nearest station (live)</h3><p class="mono" id="metarRaw" style="background:var(--card2);padding:12px;border-radius:10px;color:var(--text);min-height:56px">Finding nearest station…</p><div id="metarDecoded"></div><p class="statusline" id="metarStatus">Loading… <button class="btn" onclick="loadMetarTaf(true)">Retry METAR/TAF</button></p></div>
     <div class="card"><h3>TAF — nearest TAF station (live)</h3><p id="tafTxt">Loading live TAF…</p><details><summary>Show raw TAF</summary><p class="mono" id="tafRaw">—</p></details><p class="statusline" id="tafStatus"></p>
@@ -702,7 +702,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights recorded yet — fly with REC and they’ll list here with duration and mode, saved on this device.</p></div></div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v7.4-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v7.5-pwa · 2026-12-17 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -714,7 +714,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   <button data-view="hangar" onclick="go('hangar')">🏠 Hangar</button>
 </nav>
 <script>
-var BUILD="v7.4-pwa · 2026-12-17";
+var BUILD="v7.5-pwa · 2026-12-17";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -821,7 +821,7 @@ async function loadOpenMeteo(force){
   var url='https://api.open-meteo.com/v1/forecast?latitude='+loc.lat+'&longitude='+loc.lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,dew_point_2m,visibility,cloud_cover,cloud_cover_low,cape,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_1000hPa,wind_direction_1000hPa,wind_speed_975hPa,wind_direction_975hPa,wind_speed_950hPa,wind_direction_950hPa,wind_speed_925hPa,wind_direction_925hPa,wind_speed_900hPa,wind_direction_900hPa,wind_speed_850hPa,wind_direction_850hPa&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max&timezone=auto&forecast_days=16&wind_speed_unit=mph&temperature_unit=fahrenheit';
   var r=await fetchRetry(url,{},14000); var j=await r.json();
   var wx=parseOpenMeteo(j); liveWx=wx; lastGood[key]={wx:wx,time:new Date()}; persistLastGood(); fetchTimes.om=new Date();
-  setLiveStatus('ok','Live fetched '+fmtTime(fetchTimes.om)+' · Open-Meteo + AviationWeather + NWS (each feed independent)');
+  setLiveStatus('ok','Live fetched '+fmtTime(fetchTimes.om)+' · Open-Meteo + NWS + MET Norway (each feed independent)');
   renderVerdict(); renderWeek(); renderMeteogram(); syncFlightLoc(); updateArrows();
   return wx;
  }catch(e){
@@ -947,48 +947,137 @@ function renderMeteogram(){
 }
 </script>
 <script>
-// ---------- METAR / TAF live via AviationWeather stationinfo -> ids ----------
+// ---------- METAR / TAF live via NWS api.weather.gov + MET Norway tafmetar ----------
+// aviationweather.gov sends no Access-Control-Allow-Origin header, so every browser fetch
+// to it is refused (CORS) — the old AWC path could never work from this page. NWS and
+// MET Norway both send ACAO:* and carry the same reports.
 function distMi(a,b,c,d){var Rr=3958.8,dl=(c-a)*D2R,dn=(d-b)*D2R;var h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*D2R)*Math.cos(c*D2R)*Math.sin(dn/2)*Math.sin(dn/2);return 2*Rr*Math.asin(Math.sqrt(h))}
-async function awJson(path){
- var r=await fetchRetry('https://aviationweather.gov/api/data/'+path,{},13000); var txt=await r.text(); if(!txt) throw new Error('AviationWeather returned no data'); try{return JSON.parse(txt)}catch(e){ return txt }
+function inUSBbox(){return loc.lat>=17&&loc.lat<=72&&loc.lon>=-172&&loc.lon<=-66}
+async function nwsJson(url){
+ var r=await fetchRetry(url,{headers:{'Accept':'application/geo+json'}},13000); return r.json();
+}
+async function metnoLatest(content,icao){
+ var r=await fetchRetry('https://api.met.no/weatherapi/tafmetar/1.0/?content='+content+'&icao='+encodeURIComponent(icao)+'&content_type=text/plain',{},13000);
+ var txt=await r.text(); if(!txt) return null;
+ var lines=txt.split('\n').map(function(s){return s.trim().replace(/=+$/,'').trim()}).filter(function(s){return s.length>3});
+ return lines.length?lines[lines.length-1]:null;
+}
+function cToF(c){return c==null?null:Math.round(c*9/5+32)}
+function kmhToKt(v){return v==null?null:Math.round(v/1.852)}
+function paToInHg(v){return v==null?null:(v/3386.389).toFixed(2)}
+function flightCat(clouds,visMi){
+ var ceil=null;
+ (clouds||[]).forEach(function(c){if((c.amount==='BKN'||c.amount==='OVC'||c.amount==='VV')&&c.base&&c.base.value!=null){var f=c.base.value*3.28084;if(ceil==null||f<ceil)ceil=f}});
+ if(visMi==null&&ceil==null) return '—';
+ var v=visMi==null?99:visMi, c=ceil==null?99999:ceil;
+ if(c<500||v<1) return 'LIFR'; if(c<1000||v<3) return 'IFR'; if(c<=3000||v<=5) return 'MVFR'; return 'VFR';
+}
+function skySummary(obs){
+ var parts=[];
+ if(obs.textDescription) parts.push(obs.textDescription);
+ (obs.cloudLayers||[]).filter(function(c){return c.amount&&c.amount!=='CLR'&&c.amount!=='SKC'}).forEach(function(c){parts.push(c.amount+(c.base&&c.base.value!=null?' @ '+(Math.round(c.base.value*3.28084/100)*100).toLocaleString()+' ft':''))});
+ return parts.length?parts.join(' · '):'Clear';
 }
 async function loadMetarTaf(force){
  $('metarStatus').innerHTML='Finding nearest station live…';
+ if(!inUSBbox()){
+  $('metarRaw').textContent='METAR/TAF station feeds in this build cover US stations (NWS + MET Norway). This pin is outside the US, so no station report is wired for it — and none is invented. The forecast, winds and map are live worldwide.';
+  $('metarDecoded').innerHTML='';
+  $('metarStatus').textContent='Outside US station coverage.';
+  $('tafTxt').textContent='TAF is available for US stations in this build — see the METAR note.';
+  $('tafRaw').textContent='—';
+  $('tafStatus').textContent='';
+  $('airspaceTxt').innerHTML='Station lookup covers US stations — this pin is outside the US. Always check the current chart and NOTAM/TFR sources for this field before flight.';
+  return;
+ }
  try{
-  var bbox=(loc.lat-1.2)+','+(loc.lon-1.5)+','+(loc.lat+1.2)+','+(loc.lon+1.5);
-  var stations=await awJson('stationinfo?bbox='+bbox+'&format=json');
-  if(!Array.isArray(stations)||!stations.length) throw new Error('No stations in bounding box');
-  var withMetar=stations.filter(function(s){return s.siteType&&s.siteType.indexOf('METAR')>=0&&s.icaoId});
-  if(!withMetar.length) withMetar=stations.filter(function(s){return s.icaoId});
-  withMetar.forEach(function(s){s._d=distMi(loc.lat,loc.lon,s.lat,s.lon)}); withMetar.sort(function(a,b){return a._d-b._d});
-  var st=withMetar[0]; if(!st) throw new Error('No METAR station near this pin');
-  $('airspaceTxt').innerHTML='Nearest station (live lookup): <strong>'+escapeHtml(st.icaoId)+' — '+escapeHtml(st.site||'')+'</strong>, '+st._d.toFixed(1)+' mi from your pin · Elevation '+(st.elev?Math.round(st.elev*3.281).toLocaleString()+' ft':'—')+'. Always check the current sectional/chart and TFR list for this field before flight.';
-  var metars=await awJson('metar?ids='+encodeURIComponent(st.icaoId)+'&format=json');
-  var m=Array.isArray(metars)?metars[0]:null;
-  if(m&&m.rawOb){
-    $('metarRaw').textContent=m.rawOb;
-    lastGood[cacheKey('metar')]={raw:m.rawOb,time:new Date(),station:st.icaoId}; persistLastGood();
-    $('metarDecoded').innerHTML='<div class="factor"><span>Station</span><strong>'+escapeHtml(m.icaoId)+' · '+escapeHtml(m.name||'')+'</strong></div><div class="factor"><span>Wind</span><strong>'+(m.wdir!=null?m.wdir+'° @ ':'')+(m.wspd!=null?m.wspd+' kt':'')+(m.wgst?' G'+m.wgst+' kt':'')+'</strong></div><div class="factor"><span>Visibility</span><strong>'+escapeHtml(String(m.visib||'—'))+' mi</strong></div><div class="factor"><span>Flight category</span><strong>'+escapeHtml(m.fltCat||'—')+'</strong></div><div class="factor"><span>Temp / Dewpoint</span><strong>'+(m.temp!=null?Math.round(m.temp*9/5+32)+'°F':'—')+' / '+(m.dewp!=null?Math.round(m.dewp*9/5+32)+'°F':'—')+'</strong></div>';
-    $('metarStatus').innerHTML='Live METAR from '+escapeHtml(st.icaoId)+' · Observed '+(m.reportTime||'')+' · Fetched '+fmtTime(new Date())+'. <button class="btn" onclick="loadMetarTaf(true)">Retry</button>';
-  } else { throw new Error('Station found but no current METAR returned'); }
-  // TAF: prefer a TAF station — try same station, else nearest TAF station
+  var pts=await nwsJson('https://api.weather.gov/points/'+loc.lat.toFixed(4)+','+loc.lon.toFixed(4));
+  var stUrl=pts&&pts.properties&&pts.properties.observationStations; if(!stUrl) throw new Error('NWS returned no station list for this point');
+  var sts=await nwsJson(stUrl);
+  var feats=(sts&&sts.features)||[]; if(!feats.length) throw new Error('No NWS stations near this point');
+  feats.forEach(function(f){var c=f.geometry&&f.geometry.coordinates; f._d=c?distMi(loc.lat,loc.lon,c[1],c[0]):9999});
+  feats.sort(function(a,b){return a._d-b._d});
+  var st=null,obs=null;
+  for(var i=0;i<Math.min(4,feats.length);i++){
+   var cand=feats[i],cid=cand.properties&&cand.properties.stationIdentifier; if(!cid) continue;
+   try{ var o=await nwsJson('https://api.weather.gov/stations/'+encodeURIComponent(cid)+'/observations/latest'); if(o&&o.properties&&(o.properties.rawMessage||o.properties.temperature||o.properties.timestamp)){st=cand;obs=o.properties;break} }catch(e2){ /* try the next-nearest station */ }
+  }
+  if(!st||!obs) throw new Error('Nearby stations returned no current observation');
+  var sid=st.properties.stationIdentifier, sname=st.properties.name||sid, selev=st.properties.elevation&&st.properties.elevation.value;
+  $('airspaceTxt').innerHTML='Nearest station (live lookup): <strong>'+escapeHtml(sid)+' — '+escapeHtml(sname)+'</strong>, '+st._d.toFixed(1)+' mi from your pin · Elevation '+(selev!=null?Math.round(selev*3.281).toLocaleString()+' ft':'—')+'. Always check the current sectional/chart and TFR list for this field before flight.';
+  // Raw METAR: the NWS rawMessage when the station publishes one, else MET Norway's latest raw line for the same station.
+  var raw=obs.rawMessage&&obs.rawMessage.trim()?obs.rawMessage.trim():null;
+  if(!raw){ try{ raw=await metnoLatest('metar',sid) }catch(e3){ raw=null } }
+  if(raw){ $('metarRaw').textContent=raw; lastGood[cacheKey('metar')]={raw:raw,time:new Date(),station:sid}; persistLastGood(); }
+  else $('metarRaw').textContent='Decoded live observation below (NWS) — this station is not publishing raw METAR text right now.';
+  var wspd=kmhToKt(obs.windSpeed&&obs.windSpeed.value), wgst=kmhToKt(obs.windGust&&obs.windGust.value);
+  var wdir=obs.windDirection&&obs.windDirection.value;
+  var visMi=(obs.visibility&&obs.visibility.value!=null)?obs.visibility.value/1609.344:null;
+  var visTxt=visMi==null?'—':(visMi>=9.95?'10+':visMi.toFixed(1));
+  var altim=paToInHg((obs.seaLevelPressure&&obs.seaLevelPressure.value)||(obs.barometricPressure&&obs.barometricPressure.value));
+  var windTxt=wspd==null?'—':(wspd===0?'Calm':(wdir!=null?Math.round(wdir)+'° @ ':'')+wspd+' kt'+(wgst?' G'+wgst+' kt':''));
+  $('metarDecoded').innerHTML='<div class="factor"><span>Station</span><strong>'+escapeHtml(sid)+' · '+escapeHtml(sname)+'</strong></div><div class="factor"><span>Wind</span><strong>'+windTxt+'</strong></div><div class="factor"><span>Visibility</span><strong>'+visTxt+' mi</strong></div><div class="factor"><span>Sky</span><strong>'+escapeHtml(skySummary(obs))+'</strong></div><div class="factor"><span>Flight category</span><strong>'+flightCat(obs.cloudLayers,visMi)+' <span class="muted">(from ceiling &amp; visibility)</span></strong></div><div class="factor"><span>Temp / Dewpoint</span><strong>'+(obs.temperature&&obs.temperature.value!=null?cToF(obs.temperature.value)+'°F':'—')+' / '+(obs.dewpoint&&obs.dewpoint.value!=null?cToF(obs.dewpoint.value)+'°F':'—')+'</strong></div><div class="factor"><span>Altimeter</span><strong>'+(altim!=null?altim+' inHg':'—')+'</strong></div>';
+  $('metarStatus').innerHTML='Live METAR from '+escapeHtml(sid)+' via NWS · Observed '+(obs.timestamp?new Date(obs.timestamp).toLocaleString():'—')+' · Fetched '+fmtTime(new Date())+'. <button class="btn" onclick="loadMetarTaf(true)">Retry</button>';
+  // TAF: MET Norway raw TAF for the same station — latest issuance is the last line.
   try{
-    var tafStations=stations.filter(function(s){return s.siteType&&s.siteType.indexOf('TAF')>=0&&s.icaoId}); tafStations.forEach(function(s){s._d=distMi(loc.lat,loc.lon,s.lat,s.lon)}); tafStations.sort(function(a,b){return a._d-b._d});
-    var tafId=(tafStations.length?tafStations[0].icaoId:st.icaoId);
-    var tafs=await awJson('taf?ids='+encodeURIComponent(tafId)+'&format=json');
-    var tf=Array.isArray(tafs)?tafs[0]:null;
-    if(tf&&tf.rawTAF){ $('tafRaw').textContent=tf.rawTAF; $('tafTxt').textContent='Live TAF for '+tafId+' (issued '+(tf.issueTime||'')+'): '+summarizeTaf(tf); $('tafStatus').textContent='Live TAF fetched '+fmtTime(new Date())+' from '+tafId+'.'; lastGood[cacheKey('taf')]={raw:tf.rawTAF,time:new Date()}; persistLastGood(); }
-    else { $('tafTxt').textContent='No TAF is issued for the nearest stations to this pin. Plan from the live METAR above plus the Open-Meteo outlook, and check aviationweather.gov for the nearest TAF.'; $('tafRaw').textContent='No TAF returned for '+tafId+'.'; $('tafStatus').textContent='TAF feed live — none issued here. This is a real “none issued” result, not a failure.'; }
-  }catch(te){ $('tafTxt').textContent='TAF feed failed for this location ('+te.message+'). METAR above is unaffected — feeds fail independently.'; $('tafStatus').innerHTML='<button class="btn" onclick="loadMetarTaf(true)">Retry TAF</button>'; }
+   var tafLine=await metnoLatest('taf',sid);
+   if(tafLine){ $('tafRaw').textContent=tafLine; $('tafTxt').textContent='Live TAF for '+sid+': '+decodeTaf(tafLine); $('tafStatus').textContent='Live TAF fetched '+fmtTime(new Date())+' from MET Norway (tafmetar) for '+sid+'.'; lastGood[cacheKey('taf')]={raw:tafLine,time:new Date()}; persistLastGood(); }
+   else { $('tafTxt').textContent='No TAF is issued for '+sid+'. Plan from the live METAR above plus the Open-Meteo outlook.'; $('tafRaw').textContent='No TAF returned for '+sid+'.'; $('tafStatus').textContent='TAF feed live — none issued for this station. This is a real “none issued” result, not a failure.'; }
+  }catch(te){ $('tafTxt').textContent='TAF feed failed for this station ('+te.message+'). METAR above is unaffected — feeds fail independently.'; $('tafStatus').innerHTML='<button class="btn" onclick="loadMetarTaf(true)">Retry TAF</button>'; }
  }catch(e){
   var cg=lastGood[cacheKey('metar')];
   if(cg){ $('metarRaw').textContent=cg.raw; $('metarStatus').innerHTML='⚠ Live METAR failed ('+escapeHtml(e.message)+') — showing last-good from '+escapeHtml(cg.station||'')+' fetched '+fmtTime(cg.time)+' (stale). <button class="btn" onclick="loadMetarTaf(true)">Retry</button>'; }
-  else { $('metarRaw').textContent='No live METAR available for this location right now.'; $('metarDecoded').innerHTML=''; $('metarStatus').innerHTML='METAR feed: '+escapeHtml(e.message)+'. No station may exist near this pin, or AviationWeather is unreachable from this network. No invented METAR is shown. <button class="btn" onclick="loadMetarTaf(true)">Retry</button>'; $('tafTxt').textContent='TAF unavailable until a station is found — see METAR note.'; }
+  else { $('metarRaw').textContent='No live METAR available for this location right now.'; $('metarDecoded').innerHTML=''; $('metarStatus').innerHTML='METAR feed: '+escapeHtml(e.message)+'. The NWS station feed may be unreachable from this network. No invented METAR is shown. <button class="btn" onclick="loadMetarTaf(true)">Retry</button>'; $('tafTxt').textContent='TAF unavailable until a station is found — see METAR note.'; }
  }
 }
-function summarizeTaf(tf){
- if(!tf.fcsts||!tf.fcsts.length) return tf.rawTAF;
- return tf.fcsts.slice(0,3).map(function(f){var s=''; if(f.fcstChange)s+=f.fcstChange+' '; s+='wind '+(f.wdir!=null?f.wdir+'°':'VRB')+' @ '+(f.wspd!=null?f.wspd+' kt':'—')+(f.wgst?' G'+f.wgst+' kt':'')+', vis '+(f.visib||'—'); return s}).join(' · ');
+// Light, honest decode of a raw TAF: base + FM/TEMPO/BECMG groups with wind / visibility / sky
+// per group. Anything not parsed here stays visible in the raw TAF — nothing is invented.
+function tafWind(tok){
+ var m=/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT$/.exec(tok); if(!m) return null;
+ if(parseInt(m[2],10)===0&&!m[3]) return 'calm';
+ return (m[1]==='VRB'?'variable':m[1]+'°')+' @ '+parseInt(m[2],10)+' kt'+(m[3]?' G'+parseInt(m[3],10)+' kt':'');
+}
+function tafSkyTok(tok){
+ if(/^(SKC|CLR|NSC)$/.test(tok)) return 'clear';
+ var m=/^(FEW|SCT|BKN|OVC|VV)(\d{3})/.exec(tok); if(!m) return null;
+ return m[1]+' '+(parseInt(m[2],10)*100).toLocaleString()+' ft';
+}
+function tafRange(tok){
+ return 'during '+tok.slice(0,2)+':'+tok.slice(2,4)+'Z – '+tok.slice(5,7)+':'+tok.slice(7,9)+'Z';
+}
+function decodeTaf(raw){
+ var toks=raw.replace(/=+$/,'').split(/\s+/).filter(Boolean);
+ if(toks[0]==='TAF') toks.shift();
+ if(/^[A-Z]{4}$/.test(toks[0]||'')) toks.shift();
+ var issued=null,valid=null;
+ if(/^\d{6}Z$/.test(toks[0]||'')) issued=toks.shift();
+ if(/^\d{4}\/\d{4}$/.test(toks[0]||'')) valid=toks.shift();
+ var groups=[],cur=null;
+ function newGroup(label,range){cur={label:label,range:range||null,wind:null,vis:null,sky:[],wx:[]};groups.push(cur)}
+ newGroup('Base',valid?('valid '+valid.slice(0,2)+' '+valid.slice(2,4)+'Z – '+valid.slice(5,7)+' '+valid.slice(7,9)+'Z'):null);
+ for(var i=0;i<toks.length;i++){
+  var t=toks[i],fm=/^FM(\d{2})(\d{2})(\d{2})$/.exec(t);
+  if(fm){ newGroup('From '+fm[2]+':'+fm[3]+'Z'); continue }
+  if(t==='TEMPO'||t==='BECMG'||t==='INTER'){ var rg=null; if(/^\d{4}\/\d{4}$/.test(toks[i+1]||'')){rg=tafRange(toks[i+1]);i++} newGroup(t,rg); continue }
+  if(/^PROB\d{2}$/.test(t)){ var nx=toks[i+1],lbl=t,rg3=null,adv=0; if(nx==='TEMPO'||nx==='BECMG'){ lbl=t+' '+nx; adv=1; if(/^\d{4}\/\d{4}$/.test(toks[i+2]||'')){rg3=tafRange(toks[i+2]);adv=2} } else if(/^\d{4}\/\d{4}$/.test(nx||'')){ rg3=tafRange(nx); adv=1 } newGroup(lbl,rg3); i+=adv; continue }
+  var w=tafWind(t); if(w){ cur.wind=w; continue }
+  if(t==='CAVOK'){ cur.vis='10+ km'; if(cur.sky.indexOf('CAVOK')<0)cur.sky.push('CAVOK'); continue }
+  if(/SM$/.test(t)){ var vv=t.slice(0,-2),pm=vv.charAt(0)==='P'; if(pm)vv=vv.slice(1); if(/^\d+$/.test(toks[i-1]||'')&&/^\d+\/\d+$/.test(vv)) vv=toks[i-1]+' '+vv; cur.vis=(pm?'more than ':'')+vv+' mi'; continue }
+  if(/^\d{4}$/.test(t)&&!cur.vis){ var mm=parseInt(t,10); cur.vis=mm>=9999?'10+ km':(mm/1000)+' km'; continue }
+  var sk=tafSkyTok(t); if(sk){ if(sk==='clear')cur.sky=['clear']; else if(cur.sky.indexOf('CAVOK')<0)cur.sky.push(sk); continue }
+  if(/^[+-]?[A-Z]{2,6}$/.test(t)&&t!=='TAF'&&t!=='AMD'&&t!=='COR') cur.wx.push(t);
+ }
+ var out=groups.slice(0,4).map(function(g){
+  var bits=[g.label+(g.range?' ('+g.range+')':'')];
+  if(g.wind)bits.push('wind '+g.wind);
+  if(g.vis)bits.push('vis '+g.vis);
+  if(g.wx.length)bits.push(g.wx.join(' '));
+  if(g.sky.length)bits.push('sky '+g.sky.join(', '));
+  return bits.join(', ');
+ }).join(' · ');
+ if(groups.length>4) out+=' · +'+(groups.length-4)+' more group(s) in the raw TAF';
+ if(issued) out='Issued '+issued.slice(0,2)+' '+issued.slice(2,4)+':'+issued.slice(4,6)+'Z. '+out;
+ return out;
 }
 // ---------- NWS alerts live (US only) ----------
 async function loadAlerts(){
@@ -1070,6 +1159,8 @@ function ensureMap(){
  leafMap.on('movestart zoomstart',function(){var cv=$('windCv');if(cv&&!M.anim){var x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height)}});
  sizeWindCanvas();
  loadGrid(); loadRainViewer();
+ setInterval(function(){if(leafMap&&M.layer==='radar')loadRainViewer()},10*60*1000); // keep the radar frame fresh while the layer is open
+ leafMap.on('moveend',function(){if(M.layer==='sat'){var b=satBirdFor(leafMap.getCenter().lng);if((b?b.id:null)!==satBirdId)applyLayer()}});
  startParticleLoop();
  pokeMapMenus();
 }
@@ -1235,12 +1326,17 @@ function applyLayer(){
  var legend=$('mapLegend');
  if(M.layer==='radar'){
    legend.style.display='none'; drawWash();
-   if(rvTs&&rvTs.radar){rvRadarL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.radar+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.6,zIndex:400,attribution:'Radar © RainViewer'}).addTo(leafMap);showMapNote('Radar · RainViewer live — the newest frame RainViewer has published.',true)}
-   else showMapNote('Radar · RainViewer is unreachable right now — no radar tiles are shown rather than stale ones.',false);
+   if(rvTs&&rvTs.radar){
+     if(Date.now()-rvFetchedAt>5*60*1000) loadRainViewer(); // stale frame: refresh in background — tiles below use the newest frame held
+     rvRadarL=L.tileLayer((rvTs.host||'https://tilecache.rainviewer.com')+rvTs.radar+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.6,zIndex:400,attribution:'Radar © RainViewer'}).addTo(leafMap);showMapNote('Radar · RainViewer live — the newest frame RainViewer has published.',true);
+   }
+   else if(rvErr) showMapNote('Radar · RainViewer is unreachable right now — no radar tiles are shown rather than stale ones.',false);
+   else { loadRainViewer(); showMapNote('Radar · loading the newest RainViewer frame…',true); }
  } else if(M.layer==='sat'){
    legend.style.display='none'; drawWash();
-   if(rvTs&&rvTs.sat){rvSatL=L.tileLayer('https://tilecache.rainviewer.com'+rvTs.sat+'/256/{z}/{x}/{y}/0/0_0.png',{opacity:.6,zIndex:400,attribution:'Satellite © RainViewer'}).addTo(leafMap);showMapNote('Satellite · RainViewer infrared, live.',true)}
-   else showMapNote('Satellite · RainViewer is unreachable right now — no satellite tiles are shown rather than stale ones.',false);
+   var bird=satBirdFor(leafMap.getCenter().lng); satBirdId=bird?bird.id:null;
+   if(bird){rvSatL=L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+bird.layer+'/default/default/'+bird.matrix+'/{z}/{y}/{x}.jpg',{opacity:.6,zIndex:400,maxNativeZoom:bird.maxZoom,attribution:'Satellite © NASA GIBS'}).addTo(leafMap);showMapNote('Satellite · NASA GIBS — '+bird.name+', latest available image.',true)}
+   else showMapNote('Satellite · no geostationary satellite layer is wired for this part of the world — the radar and wind layers still work here.',false);
  } else {
    hideMapNote();
    var cfg=layerCfg();
@@ -1263,13 +1359,27 @@ function refreshField(){ // compat entry: weather (re)loaded or state changed
  if(M.alt>0&&!M.aloftOK)showMapNote('Pressure-level winds are unavailable for this area in the live grid — the levels above surface have no data here, so nothing aloft is drawn. Surface wind is real.',false);
 }
 function updateArrows(){refreshField()} // called by the weather loader (script 1)
+var rvFetchedAt=0,rvLoading=false,rvErr=false,satBirdId=null;
 async function loadRainViewer(){
+ if(rvLoading)return; rvLoading=true;
  try{
   var r=await fetchRetry('https://api.rainviewer.com/public/weather-maps.json',{},10000); var j=await r.json();
   var rp=j.radar&&j.radar.past&&j.radar.past.length?j.radar.past[j.radar.past.length-1].path:null;
-  var sp=j.satellite&&j.satellite.infrared&&j.satellite.infrared.length?j.satellite.infrared[j.satellite.infrared.length-1].path:null;
-  rvTs={radar:rp,sat:sp}; applyLayer();
- }catch(e){ /* radar/satellite layers report themselves unavailable when picked */ }
+  // Tiles are built ONLY from this live response — {host}{latest frame.path}. RainViewer
+  // frames now carry opaque hash paths; a tile URL built from a stored timestamp is gone.
+  rvTs={radar:rp,host:j.host||'https://tilecache.rainviewer.com'}; rvFetchedAt=Date.now(); rvErr=false; applyLayer();
+ }catch(e){ rvErr=true; if(M.layer==='radar')applyLayer(); /* the radar note reports it */ }
+ rvLoading=false;
+}
+// ----- satellite: NASA GIBS geostationary tiles (RainViewer's satellite feed publishes no frames) -----
+// Bird picked by the map centre's longitude. GIBS carries no Himawari GeoColor, so the
+// Asia-Pacific bird serves its clean-infrared band instead (works day and night).
+function satBirdFor(lon){
+ var L=((lon+540)%360)-180;
+ if(L>=-105&&L<-10) return {id:'goes-east',layer:'GOES-East_ABI_GeoColor',matrix:'GoogleMapsCompatible_Level7',maxZoom:7,name:'NOAA GOES-East GeoColor'};
+ if(L>=-180&&L<-105) return {id:'goes-west',layer:'GOES-West_ABI_GeoColor',matrix:'GoogleMapsCompatible_Level7',maxZoom:7,name:'NOAA GOES-West GeoColor'};
+ if(L>=60&&L<180) return {id:'himawari',layer:'Himawari_AHI_Band13_Clean_Infrared',matrix:'GoogleMapsCompatible_Level6',maxZoom:6,name:'JMA Himawari infrared'};
+ return null;
 }
 function showMapNote(msg,aboveLegend){var n=$('mapNote');if(!n)return;n.textContent=msg;n.hidden=false;n.classList.toggle('above-legend',!!aboveLegend);if(M.layer==='radar'||M.layer==='sat')n.classList.remove('above-legend')}
 function hideMapNote(){var n=$('mapNote');if(n)n.hidden=true}
