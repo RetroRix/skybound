@@ -1879,20 +1879,20 @@ function voiceResetFlight(){VOICE.lastPeriodic=-1;VOICE.ev={};VOICE.homeArmed=fa
 function voiceNum(n){return Math.round(n).toLocaleString('en-US')}
 function voiceTick(){
  if(!VOICE.set.on||!flying)return;
- var ev=VOICE.ev;
- if(!ev.airborne){ev.airborne=true;voiceSay('Airborne.','queue')}
+ var ev=VOICE.ev,spoke=false; // if any event speaks this tick, the periodic waits for the next one — callouts never stack back-to-back
+ if(!ev.airborne){ev.airborne=true;if(voiceSay('Airborne.','queue'))spoke=true}
  // Get Home fuel verdict transitions (GH.state is refreshed by updateRTH each tick)
  var st=GH.state;
- if(st==='tight'){if(!ev.tight){ev.tight=true;voiceSay('Caution. Fuel is tight for getting home.','queue')}}else{ev.tight=false}
- if(st==='notenough'){if(!ev.notenough){ev.notenough=true;voiceSay('Warning. Not enough fuel to make home.','urgent')}}else{ev.notenough=false}
+ if(st==='tight'){if(!ev.tight){ev.tight=true;if(voiceSay('Caution. Fuel is tight for getting home.','queue'))spoke=true}}else{ev.tight=false}
+ if(st==='notenough'){if(!ev.notenough){ev.notenough=true;if(voiceSay('Warning. Not enough fuel to make home.','urgent'))spoke=true}}else{ev.notenough=false}
  // 30 minutes to sunset (sunset time comes from the live forecast; no sunset data, no callout)
  var si=sunsetInfo();
- if(si.min!=null){var mts=si.min-(locNowMin()+R.flightMin); if(mts<=30&&mts>0){if(!ev.sunset){ev.sunset=true;voiceSay('Thirty minutes to sunset.','queue')}}else if(mts>30){ev.sunset=false}}
+ if(si.min!=null){var mts=si.min-(locNowMin()+R.flightMin); if(mts<=30&&mts>0){if(!ev.sunset){ev.sunset=true;if(voiceSay('Thirty minutes to sunset.','queue'))spoke=true}}else if(mts>30){ev.sunset=false}}
  // crossing within 1 mile of home — arms only after having been farther out, so it cannot fire at takeoff
- if(R.distMi!=null){if(R.distMi>1){VOICE.homeArmed=true}else if(VOICE.homeArmed&&R.distMi>0){VOICE.homeArmed=false;voiceSay('One mile from home.','queue')}}
+ if(R.distMi!=null){if(R.distMi>1){VOICE.homeArmed=true}else if(VOICE.homeArmed&&R.distMi>0){VOICE.homeArmed=false;if(voiceSay('One mile from home.','queue'))spoke=true}}
  // periodic parameter callout — missing values are omitted, never invented
  if(VOICE.lastPeriodic<0)VOICE.lastPeriodic=secs;
- if(secs-VOICE.lastPeriodic>=VOICE.set.interval){
+ if(!spoke&&secs-VOICE.lastPeriodic>=VOICE.set.interval){
   var parts=[];
   if(VOICE.set.alt&&FLY.altFt!=null)parts.push('Altitude '+voiceNum(Math.round(FLY.altFt/10)*10)+' feet.');
   if(VOICE.set.spd&&R.gs!=null)parts.push('Speed '+voiceNum(R.gs)+' miles per hour.');
