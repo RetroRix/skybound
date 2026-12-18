@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- SKYBOUND PWA v8.1 - hosted build 2026-12-17 - v8.1: GAGGLE-STYLE VOICE CALLOUTS at Rick's go (2026-12-17, friend's ask relayed): the Fly cockpit speaks through the browser's built-in speechSynthesis — no external service, no account. Settings live on the preflight screen and persist on-device (sb_voice): callouts ON/OFF (default OFF, opt-in), interval 30 s / 1 min / 2 min (default 1 min), altitude and/or speed in the periodic callout, plus a Test voice button. iOS unlock: the voice is armed inside the START FLIGHT tap (silent utterance + resume) so it works hands-free for the rest of the flight. Periodic callout speaks only values the app actually has (altitude rounded to the nearest 10 ft; a missing value is omitted, both missing = silent cycle — never an invented number). Event callouts fire once per state transition and re-arm only when the state clears and re-enters: Airborne, Landed, Get Home fuel TIGHT ("Caution. Fuel is tight for getting home."), fuel NOT ENOUGH ("Warning. Not enough fuel to make home." — the only callout that cancels current speech and speaks immediately), 30 minutes to sunset, and crossing within 1 mile of home (armed only after having been farther out, so it cannot fire at takeoff). Periodic callouts are dropped, never queued, if speech is already in progress. Demo flights speak from demo data on the same schedule, and the cockpit status bar shows VOICE ON/OFF + v8.0: V2 LIVE TRACKING IS REAL at Rick's go (2026-12-17): the Live screen's share code used to be session decoration — nothing left the device. Now the pilot publishes position every ~5 s to a public MQTT relay (broker.emqx.io:8084 over WSS, mqtt.js 5.10.1 with SRI; transport proven end-to-end from a browser before building on it: connect, retained publish, second-client retained delivery and retained clear all passed; test.mosquitto.org WSS did not complete a connection in the same tests) on topic skybound/live/<code>, where the code is a 16-char unguessable per-device code (persisted; "New code" rotates it). The retained message means a viewer opening the link mid-flight sees the pilot immediately. Share link = the app URL + ?follow=<code>, which opens a dedicated read-only follow view: Leaflet map, live marker, building trail, altitude/speed/heading strip and "updated Xs ago", with honest states — LIVE, STALE (no update >60 s: "Signal quiet", last position held, never faked live; a pilot who vanishes gets STALE, not a fake graceful ENDED — there is deliberately no Last Will), ENDED (pilot stopped sharing), WAITING (no position yet). Sharing auto-starts with a REC flight when Auto-share is on (default) and stops at landing; manual ground sharing works too, and Demo flights publish, so the whole loop is testable on the ground. The code is the only key — anyone with the link can watch while sharing is on; that is the share model and the UI says so plainly + v7.9: Fly cockpit map gains a heading-orientation toggle at Rick's request ("option to change heading on flying map. Like true north and such"): NORTH UP (true north at the top — the default, unchanged) or HEADING UP. Leaflet has no native rotation, so heading-up rotates the #flyMap container with a CSS transform (origin centre) scaled per-angle so the rotated corners always cover the cockpit box; track, range ring, home and position markers live inside the rotated element and stay geographically correct, while the map chips and the toggle itself are siblings of #flyMap and never rotate. Rotation is smoothed — course samples are vector-averaged and an rAF loop interpolates hdgDisp toward the target (no snapping/jitter); a null GPS course or speed under ~3 mph HOLDS the last good heading instead of spinning the map, and demo mode feeds the sim's course (its direction of travel) so the mode is fully demonstrable on the ground. The position marker counter-rotates in heading-up so it points up the screen. The toggle is a glove-sized chip on the cockpit map ("N ↑" / "HDG ↑"), the choice persists on-device (sb_flyOrient), map dragging is disabled while heading-up (the map is locked to the aircraft), switching back to north-up unwinds the rotation cleanly to 0, and the Head Home relative-bearing arrow and its math are untouched + v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
+<!-- SKYBOUND PWA v8.2 - hosted build 2026-12-18 - v8.2: ALL FIVE pilot-feedback items in one pass — (1) AIRSPACE PROXIMITY ALERTS: FAA ArcGIS Airspace FeatureServer (CORS-open, live-verified: CLASS/R/P/MOA/W/A types, DISTVERT lower/upper with SFC/MSL/STD refs; Class A + enroute E5/E6 excluded, geometry generalized to ~111 m and cached per 0.2° cell for 7 days against the service's shared rate quota) drives approach (≤2 mi) + entry banners in the cockpit, an entry voice callout once per entry, and ground summaries on preflight/Brief; vertical bracket applied when the pilot's altitude is known, surface-floored airspace only when it is not. (2) TFR CHECK in preflight + Brief: FAA TFR list via the maintained GeoJSON mirror (raw.githubusercontent, ACAO *, generated_utc age labelled; >3 h old = STALE, never presented as current), TFRs within 10 mi that are active or begin within 24 h. (3) TRAFFIC via SafeSky Public API (public-api.safesky.app, CORS-open incl. x-api-key — proven; key is the user's own, stored only on-device, ssk_test_ keys route to the sandbox host and are labelled test data): cockpit plotting + proximity alerting (≤3 mi, ±1,000 ft, closing) with spoken traffic callouts on the v8.1 voice; honest NO KEY / BAD KEY / FEED DOWN / NO TRAFFIC states. (4) MULTIPLE AIRCRAFT: Hangar fleet with per-aircraft tank/burn/cruise/reserve/engine+wing hours/maintenance counters, ACTIVE selector in Hangar + preflight, v8.1 single profile migrated into the first aircraft, logbook entries stamped with the aircraft and filterable by it. (5) EDITABLE PREFLIGHT CHECKLIST: add/rename/delete/reorder/reset, one shared store driving Brief + Fly checks, check states travel with their item so an edit never shows a check the user did not make + v8.1: GAGGLE-STYLE VOICE CALLOUTS at Rick's go (2026-12-17, friend's ask relayed): the Fly cockpit speaks through the browser's built-in speechSynthesis — no external service, no account. Settings live on the preflight screen and persist on-device (sb_voice): callouts ON/OFF (default OFF, opt-in), interval 30 s / 1 min / 2 min (default 1 min), altitude and/or speed in the periodic callout, plus a Test voice button. iOS unlock: the voice is armed inside the START FLIGHT tap (silent utterance + resume) so it works hands-free for the rest of the flight. Periodic callout speaks only values the app actually has (altitude rounded to the nearest 10 ft; a missing value is omitted, both missing = silent cycle — never an invented number). Event callouts fire once per state transition and re-arm only when the state clears and re-enters: Airborne, Landed, Get Home fuel TIGHT ("Caution. Fuel is tight for getting home."), fuel NOT ENOUGH ("Warning. Not enough fuel to make home." — the only callout that cancels current speech and speaks immediately), 30 minutes to sunset, and crossing within 1 mile of home (armed only after having been farther out, so it cannot fire at takeoff). Periodic callouts are dropped, never queued, if speech is already in progress. Demo flights speak from demo data on the same schedule, and the cockpit status bar shows VOICE ON/OFF + v8.0: V2 LIVE TRACKING IS REAL at Rick's go (2026-12-17): the Live screen's share code used to be session decoration — nothing left the device. Now the pilot publishes position every ~5 s to a public MQTT relay (broker.emqx.io:8084 over WSS, mqtt.js 5.10.1 with SRI; transport proven end-to-end from a browser before building on it: connect, retained publish, second-client retained delivery and retained clear all passed; test.mosquitto.org WSS did not complete a connection in the same tests) on topic skybound/live/<code>, where the code is a 16-char unguessable per-device code (persisted; "New code" rotates it). The retained message means a viewer opening the link mid-flight sees the pilot immediately. Share link = the app URL + ?follow=<code>, which opens a dedicated read-only follow view: Leaflet map, live marker, building trail, altitude/speed/heading strip and "updated Xs ago", with honest states — LIVE, STALE (no update >60 s: "Signal quiet", last position held, never faked live; a pilot who vanishes gets STALE, not a fake graceful ENDED — there is deliberately no Last Will), ENDED (pilot stopped sharing), WAITING (no position yet). Sharing auto-starts with a REC flight when Auto-share is on (default) and stops at landing; manual ground sharing works too, and Demo flights publish, so the whole loop is testable on the ground. The code is the only key — anyone with the link can watch while sharing is on; that is the share model and the UI says so plainly + v7.9: Fly cockpit map gains a heading-orientation toggle at Rick's request ("option to change heading on flying map. Like true north and such"): NORTH UP (true north at the top — the default, unchanged) or HEADING UP. Leaflet has no native rotation, so heading-up rotates the #flyMap container with a CSS transform (origin centre) scaled per-angle so the rotated corners always cover the cockpit box; track, range ring, home and position markers live inside the rotated element and stay geographically correct, while the map chips and the toggle itself are siblings of #flyMap and never rotate. Rotation is smoothed — course samples are vector-averaged and an rAF loop interpolates hdgDisp toward the target (no snapping/jitter); a null GPS course or speed under ~3 mph HOLDS the last good heading instead of spinning the map, and demo mode feeds the sim's course (its direction of travel) so the mode is fully demonstrable on the ground. The position marker counter-rotates in heading-up so it points up the screen. The toggle is a glove-sized chip on the cockpit map ("N ↑" / "HDG ↑"), the choice persists on-device (sb_flyOrient), map dragging is disabled while heading-up (the map is locked to the aircraft), switching back to north-up unwinds the rotation cleanly to 0, and the Head Home relative-bearing arrow and its math are untouched + v7.8: flight logs are now VIEWABLE in the Hangar at Rick's report ("Can the flight logs be viewed? There is only an export option"): until now logbook entries stored summary only — no track — and the cards weren't tappable, so no past flight could ever be mapped or replayed (replay lived only in the Debrief, from the in-memory track; the Hangar "Export last track GPX" likewise died on app restart). Flights now save a downsampled track WITH the entry ([lat, lon, altFt, tSec], at most one point per 4 s of flight, ~400-point cap, coords rounded to 5 dp; storage guard in _sbSaveFlight strips tracks from the oldest entries if the serialized logbook would exceed ~3.5 MB, summaries always kept). Tapping a logbook card (now with a "View ›" affordance) opens a flight viewer in the Hangar: date/site/aircraft header, duration/distance/max-alt/top-speed/fuel stat grid, and — for flights with a stored track — a Leaflet track map with start/end markers, replay (play/pause + scrubber, same approach as the Debrief) and a per-flight GPX export built from that flight's own stored points (ele in metres, absolute times from dateISO + tSec). Pre-v7.8 entries have no track: the viewer shows their stats plus an honest "Track wasn't stored for flights logged before the viewer update" line, no fake map. Logbook copy updated to match ("Tap any flight to view it") + v7.7: radar tiles showed RainViewer's "Zoom Level Not Supported" placeholder at Rick's report — RainViewer radar tiles only exist natively to zoom 7, and the radar layer had no maxNativeZoom, so at map zooms above 7 Leaflet requested z8+ tiles and RainViewer served its placeholder graphic; the radar layer now carries maxNativeZoom:7 so Leaflet upscales z7 tiles at deeper zooms (satellite GIBS layers audited: maxNativeZoom already set from the bird table, 7 GOES / 6 Himawari). Rick's follow-up — he wants radar that works "as a pilot sees it" — radar is now DUAL-SOURCE, picked by map centre like the satellite birds: inside US coverage (lat 15..75, lon -180..-60) the layer is the Iowa State IEM NEXRAD composite (nexrad-n0q-900913), a true tile pyramid that stays crisp at working zooms with no native cap; outside US coverage it falls back to RainViewer (live hash path, maxNativeZoom 7). The layer note names the active source + v7.6: map color washes painted with the WRONG scale at Rick's report (Temp layer showed a 28°F morning in heat-wave red): drawWash fed every non-mono layer's VALUE through windColor(), the wind-speed palette, so temp/rain/cape/gusts all rendered in wind colors while the legend showed each layer's own scale. Each wash layer now owns value→color stops (WASH_STOPS) interpolated by value, and the legend gradient is derived from those same stops so map and legend cannot drift apart. Wind particles/arrows untouched (windColor is correct there — that IS wind speed) + v7.5: three dead data features fixed at Rick's report — (1) METAR/TAF re-sourced: aviationweather.gov sends no Access-Control-Allow-Origin, so the old AWC path could never succeed from a browser (CORS); METAR is now the NWS api.weather.gov nearest-station decoded observation (raw text from NWS rawMessage, MET Norway fallback), TAF is MET Norway tafmetar raw text for the same station with a light honest group decode (base + FM/TEMPO/BECMG, wind/vis/sky; unparsed tokens stay in the raw). (2) Radar: tiles built ONLY as {host}{latest frame.path} from a fresh weather-maps.json (RainViewer frames now carry opaque hash paths — timestamp-built URLs are gone), refreshed on layer open when stale and every 10 min while open. (3) Satellite: RainViewer's satellite feed publishes zero frames; replaced with NASA GIBS geostationary tiles picked by map-centre longitude (GOES-East / GOES-West GeoColor, Himawari clean-infrared — GIBS has no Himawari GeoColor), honest no-bird note where no satellite is wired + v7.4: two device bugs from Rick's installed (home-screen standalone) app: (1) header/location pill unreachable on every tab in standalone — black-translucent status bar + viewport-fit=cover puts the page under the iOS status bar and nothing consumed env(safe-area-inset-top) (measured: the whole #locBtn sat inside the 47px status-bar zone); header + fullscreen map top controls + cockpit box now take env(safe-area-inset-top) padding, 0 in browser tabs so no change there. (2) Map dismiss-tap moved the pin: the Leaflet click handler hid the menus AND opened the spot on the same tap; now a tap while any map menu is open ONLY dismisses (swallowed — no pin move, no spot sheet), and the ALT/LAYERS edge tabs are true toggles (menus parked 44px in so a tab is tappable in both states, auto-hide slide widened to clear, Exit pill offset follows the rail) + v7.0 base (Windy-grade weather map: animated particle wind field on a live 5x5 Open-Meteo grid, pressure-level winds 950/925/850 hPa, 8 layers, 48h timeline, tap-a-spot meteogram sheet; Gaggle-grade Fly: preflight, map-forward cockpit, Head Home, debrief with replay, logbook cards; Get Home math, real-time fuel burn, home-at-takeoff and all persistence preserved) + v7.1: map side menus (ALT AGL + layer rail) auto-hide after ~4s idle with slim edge tabs to recall, map drag/pinch/tap hides both, fullscreen Exit pill offset to clear the rail + v7.2: removed the bottom-of-page live-data-sources/disclaimer block from every screen at Rick's request (one-line build footer kept) + v7.3: TRUE in-page fullscreen at Rick's report (his fullscreen map still showed the app header/bottom nav): the old #view-map .mapbox height cap (560px / min(76vh,680px)) out-specified .mapbox.fs, so the fixed expanded map never reached the bottom of the screen; fs map now height:100dvh at z-200 covering header+nav, Fly cockpit-fs is now position:fixed inset:0/100dvh with its own scroll (was in-flow min-height, scroll position could leave it half off-screen), Head Home fills the cockpit box, body scroll locked while either fullscreen mode is up -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -285,6 +285,25 @@ body.cockpit-fs #rthFuelVerdict{font-size:46px}
 .orientbtn{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-family:inherit}
 #flyMap{will-change:transform}
 .pnr-strip{margin-top:10px;background:#7f1d1d;border:1px solid var(--red);color:#fecaca;border-radius:12px;padding:12px 14px;font-weight:800;line-height:1.5;font-size:16px}
+.asp-strip{margin-top:10px;background:#451a03;border:1px solid #f59e0b;color:#fde68a;border-radius:12px;padding:12px 14px;font-weight:800;line-height:1.5;font-size:16px}
+.asp-strip.bad{background:#7f1d1d;border-color:var(--red);color:#fecaca}
+.asp-strip.adv{background:#172554;border-color:#3b82f6;color:#bfdbfe}
+.pf-data{margin-top:10px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.55;color:#e2e8f0}
+.pf-data.warn{border-color:#f59e0b;color:#fde68a}
+.pf-data.bad{border-color:var(--red);color:#fecaca}
+.tfr-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
+.tfr-row:last-child{border-bottom:0}
+.asp-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
+.asp-row:last-child{border-bottom:0}
+.ac-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.ac-row .ac-main{flex:1;min-width:180px}
+.ac-row .ac-name{font-weight:800;font-size:16px}
+.ac-row .ac-sub{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.45}
+.chk-erow{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk-erow input[type=text]{flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px}
+.chk-erow .btn{min-height:40px;padding:6px 11px;flex:none}
+.trf-icon{background:transparent;border:0}
+.trf-icon div{font-size:24px;line-height:1;text-align:center;color:#ffb020;text-shadow:0 1px 5px #000}
 .zone{padding:12px 6px 8px;border-top:1px solid var(--line2);margin-top:12px}
 .alt-hero .num{font-size:84px;white-space:nowrap;font-weight:900;line-height:.98;letter-spacing:-2px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .alt-hero .agl{font-size:29px;font-weight:900;color:var(--yel)}
@@ -584,9 +603,9 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
     <h3 style="margin-top:16px">Density altitude &amp; performance (live)</h3><p id="daTxt">Computing from live temperature, pressure and field elevation…</p></div>
   </div>
   <div class="grid g3" style="margin-top:14px">
-    <div class="card"><h3>Airspace &amp; nearest station</h3><p id="airspaceTxt">Station lookup runs with the METAR feed. Always check the current sectional / chart and TFR list for this field before flight.</p></div>
-    <div class="card"><h3>NOTAMs / TFRs / SIGMETs</h3><p>This feed has no CORS-open live source that works reliably from a static page, so Skybound does not invent it. Check before every flight: <a href="https://aviationweather.gov/" target="_blank" rel="noopener">aviationweather.gov</a> · <a href="https://notams.aim.faa.gov/notamSearch/" target="_blank" rel="noopener">FAA NOTAM Search</a> · <a href="https://tfr.faa.gov/" target="_blank" rel="noopener">FAA TFR list</a> (US).</p><p id="briefAlertTxt" class="muted">NWS alerts load on the Can I Fly tab.</p></div>
-    <div class="card"><h3>Preflight checklist</h3><div id="checklist"></div><p class="muted">Ticks are saved on this device — still check each item on the actual aircraft, every flight.</p></div>
+    <div class="card"><h3>Airspace &amp; nearest station</h3><p id="airspaceTxt">Station lookup runs with the METAR feed. Always check the current sectional / chart and TFR list for this field before flight.</p><div id="aspList"></div></div>
+    <div class="card"><h3>TFRs near you — live check</h3><p class="statusline" id="tfrStatus">TFR check loads with your location…</p><div id="tfrList"></div><p class="muted" style="margin-bottom:0">TFR data: the FAA TFR list, via a community GeoJSON mirror rebuilt hourly from tfr.faa.gov. Always confirm with the official <a href="https://tfr.faa.gov/" target="_blank" rel="noopener">FAA TFR list</a> / <a href="https://notams.aim.faa.gov/notamSearch/" target="_blank" rel="noopener">NOTAM Search</a> before flight. SIGMETs: <a href="https://aviationweather.gov/" target="_blank" rel="noopener">aviationweather.gov</a>.</p><p id="briefAlertTxt" class="muted">NWS alerts load on the Can I Fly tab.</p></div>
+    <div class="card"><h3>Preflight checklist</h3><div id="checklist"></div><div id="chkEditWrap"></div><p class="muted">Ticks are saved on this device — still check each item on the actual aircraft, every flight. The list itself is editable (✎ Edit): your items are saved on this device and drive both this checklist and the Fly tab.</p></div>
   </div>
 </section>
 <section id="view-fly" class="view">
@@ -606,6 +625,9 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
         <div class="pf-row"><div class="k">ENDURANCE</div><div class="v" id="pfEndurance">—</div></div>
       </div>
       <div class="pf-pin"><div class="dot">⌂</div><div>HOME PINS AT TAKEOFF,<br>THE MOMENT YOU LIFT OFF</div></div>
+      <div class="pf-data" id="pfTfr">TFR CHECK · loading…</div>
+      <div class="pf-data" id="pfAsp">AIRSPACE · loading…</div>
+      <div class="pf-data" id="pfTrf">TRAFFIC · loading…</div>
       <div class="flychecks" id="flyChecks"></div>
       <div class="pf-toggles">
         <label class="check" style="border:0"><input type="checkbox" id="realGpsToggle"><span><strong>Real device GPS</strong><br><span style="color:#94a3b8;font-size:12px">Altitude, speed, heading &amp; Get Home from this device</span></span></label>
@@ -621,6 +643,9 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
           <label class="check" style="border:0"><input type="checkbox" id="voiceSpdChk" checked><span><strong>Speed</strong></span></label>
           <button class="btn" id="voiceTestBtn" style="min-height:44px;margin-left:auto">🔊 Test voice</button>
         </div>
+      </div>
+      <div class="pf-row" style="margin-top:12px"><div class="k">AIRCRAFT</div>
+        <select id="pfAcSel" aria-label="Active aircraft — the fuel math and logbook use this one"></select>
       </div>
       <p style="margin:12px 0 0;color:#94a3b8;font-size:13px;line-height:1.5">Aircraft profile (Hangar): <strong style="color:#fff" id="acProfileTxt">—</strong></p>
       <button class="bigbtn btn-start" id="startBtn">▶&nbsp; START FLIGHT</button>
@@ -642,6 +667,8 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
         <button class="mapchip orientbtn" id="orientBtn" style="left:12px;bottom:10px" onclick="toggleFlyOrient()" aria-label="Map orientation — tap to switch between north up and heading up">N ↑</button>
       </div>
       <div class="pnr-strip" id="pnrStrip" hidden>⛔ PAST THE POINT OF NO RETURN — with your reserve intact. Head home <em>now</em>, or pick a safe field and land out. Do not fly further out.</div>
+      <div class="asp-strip bad" id="aspStrip" hidden></div>
+      <div class="asp-strip bad" id="trfStrip" hidden></div>
       <div class="zone alt-hero">
         <div class="lbl2">ALTITUDE</div>
         <div class="altrow"><div class="num"><span id="insAlt">—</span><span class="unit"> FT</span></div><div class="agl"><span id="insAgl">—</span> <small>FT AGL</small></div></div>
@@ -722,13 +749,14 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
 </section>
 
 <section id="view-hangar" class="view">
-  <h2 class="disp" style="font-size:34px;margin:4px 0">Debrief / Hangar</h2><p class="muted">The aircraft profile below is real — it drives the Fly cockpit’s fuel math live. Maintenance counters start at zero: set them to your aircraft’s actual hours. Logbook, aircraft profile and maintenance counters are saved on this device.</p>
+  <h2 class="disp" style="font-size:34px;margin:4px 0">Debrief / Hangar</h2><p class="muted">Your aircraft live here — add each one you fly. The ACTIVE aircraft’s profile drives the Fly cockpit’s fuel math live, and each aircraft keeps its own hours and maintenance counters. Maintenance counters start at zero: set them to your aircraft’s actual hours. Everything is saved on this device.</p>
   <div class="grid g3">
     <div class="card"><h3>Logbook — saved on this device</h3><div class="kpi" id="logTotal">0 <small>flights logged</small></div><p id="logDetail">Flights you record with REC are saved on this device and appear here. Tap any flight below to view it — track map, replay and its own GPX export.</p><button class="btn" id="gpxBtn">Export last track GPX</button></div>
     <div class="card"><h3>Engine — maintenance counters</h3><p class="muted">Starter values — edit them to your real hours and the bars and due notes update instantly.</p><label><strong>Plug &amp; air filter — hrs since service (of 25)</strong><br><input type="number" id="mtPlug" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtPlugBar" style="width:0%"></i></div><p class="muted" id="mtPlugTxt">0 / 25 hrs</p><label><strong>Belt, reeds &amp; carb — hrs since service (of 100)</strong><br><input type="number" id="mtBelt" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtBeltBar" style="width:0%"></i></div><p class="muted" id="mtBeltTxt">0 / 100 hrs</p></div>
     <div class="card"><h3>Wing &amp; reserve</h3><p class="muted">Starter values — edit them to your real dates and the bars and due notes update instantly.</p><label><strong>Wing inspection — months since check (of 12)</strong><br><input type="number" id="mtWing" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtWingBar" style="width:0%"></i></div><p class="muted" id="mtWingTxt">0 / 12 months</p><label><strong>Reserve repack — months since repack (of 6)</strong><br><input type="number" id="mtReserve" value="0" step="1" min="0" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label><div class="progress" style="margin-top:8px"><i id="mtReserveBar" style="width:0%"></i></div><p class="muted" id="mtReserveTxt">0 / 6 months</p></div>
   </div>
-  <div class="card" style="margin-top:14px"><h3>✈ Aircraft profile — feeds Return-to-Home in Fly</h3>
+  <div class="card" style="margin-top:14px"><h3>✈ Your aircraft</h3><div id="acList"></div><button class="btn primary" id="acAddBtn" style="min-height:44px">＋ Add aircraft</button><p class="muted" style="margin-bottom:0">The ACTIVE aircraft drives the Fly fuel math, endurance and logbook, and owns the profile, hours and maintenance counters edited below. Totals count flights logged against each aircraft.</p></div>
+  <div class="card" style="margin-top:14px"><h3>✈ Aircraft profile — <span id="hgAcNameHdr">active aircraft</span> · feeds Return-to-Home in Fly</h3>
     <label><strong>Aircraft / engine name</strong><br><input type="text" id="hgName" placeholder="e.g. Moster 185" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
     <div class="grid g4" style="margin-top:12px">
       <label><strong>Tank size (gal)</strong><br><input type="number" id="hgTank" value="4.5" step="0.1" min="0.5" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
@@ -736,9 +764,17 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
       <label><strong>Cruise airspeed (mph)</strong><br><input type="number" id="hgCruise" value="27" step="1" min="10" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
       <label><strong>Default reserve (min)</strong><br><select id="hgReserve" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"><option value="15">15</option><option value="30" selected>30</option><option value="45">45</option><option value="60">60</option></select></label>
     </div>
-    <p class="muted" style="margin-bottom:0">Edit the profile and the ENOUGH / TIGHT verdict, range ring and point-of-no-return in Fly all recalculate.</p>
+    <p class="muted">Edit the profile and the ENOUGH / TIGHT verdict, range ring and point-of-no-return in Fly all recalculate. These fields edit the ACTIVE aircraft.</p>
+    <button class="btn red" id="acRemoveBtn" style="min-height:44px">Remove this aircraft</button>
   </div>
-  <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><div id="recentFlights"><p class="muted">No flights logged yet — record one with REC on the Fly tab; it will appear here, tap any flight to view it.</p></div></div>
+  <div class="card" style="margin-top:14px"><h3>Traffic — SafeSky (internet)</h3>
+    <p class="muted">Live traffic around you from the SafeSky network — the same feed family Gaggle uses. Skybound plots aircraft on the Fly map and calls out the ones closing on you. It needs your own free SafeSky API key: sign up at <a href="https://safesky.app" target="_blank" rel="noopener">safesky.app</a> and paste the key here. The key is stored only on this device and is sent only to SafeSky.</p>
+    <label><strong>SafeSky API key</strong><br><input type="password" id="ssKey" autocomplete="off" placeholder="Paste your SafeSky key — stored only on this device" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"></label>
+    <label class="check"><input type="checkbox" id="ssTrafficOn"><span><strong>Traffic on</strong><br><span class="muted">While you fly, Skybound checks the traffic around you about every 8 seconds. A sandbox key (starts ssk_test_) shows SafeSky TEST data, not real aircraft.</span></span></label>
+    <p id="ssStatus" style="margin:10px 0 0">Traffic: —</p>
+    <p class="muted" style="margin-bottom:0">Internet traffic — delayed and incomplete; many aircraft are invisible. See and avoid.</p>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Recent flights (saved on this device)</h3><label><strong>Show flights</strong><br><select id="logFilterSel" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;margin-top:4px"><option value="all">All aircraft</option></select></label><div id="recentFlights" style="margin-top:12px"><p class="muted">No flights logged yet — record one with REC on the Fly tab; it will appear here, tap any flight to view it.</p></div></div>
 
   <!-- ===== FLIGHT VIEWER (Hangar) ===== -->
   <div class="card" id="flightViewer" style="margin-top:14px" hidden>
@@ -766,7 +802,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   </div>
 </section>
 
-<p class="footer"><span class="mono" id="footBuild">Build v8.1-pwa · 2026-12-17 · Live-at-open</span></p>
+<p class="footer"><span class="mono" id="footBuild">Build v8.2-pwa · 2026-12-18 · Live-at-open</span></p>
 </main>
 
 <nav class="nav" aria-label="Main">
@@ -798,7 +834,7 @@ body.cockpit-fs #cockpitBox{padding-top:env(safe-area-inset-top,0px)}
   </div>
 </div>
 <script>
-var BUILD="v8.1-pwa · 2026-12-17";
+var BUILD="v8.2-pwa · 2026-12-18";
 document.getElementById('buildVer').textContent="Build "+BUILD+" · Live-at-open";
 document.getElementById('footBuild').textContent="Build "+BUILD+" · Live-at-open";
 var SB_STORE={get:function(k,d){try{var v=localStorage.getItem('sb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem('sb_'+k,JSON.stringify(v))}catch(e){}}};
@@ -813,7 +849,7 @@ var fetchTimes={};
 var D2R=Math.PI/180;
 function $(id){return document.getElementById(id)}
 function showToast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},3200)}
-function go(v){var lp=$('locPanel');if(lp)lp.hidden=true;document.querySelectorAll('.view').forEach(function(e){e.classList.remove('active')});$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.dataset.view===v)});window.scrollTo({top:0,behavior:'smooth'});try{history.replaceState(null,'','#'+v)}catch(e){}if(v==='fly'&&typeof lockWake==='function')lockWake();if(v!=='fly'&&typeof flying!=='undefined'&&!flying&&typeof unlockWake==='function')unlockWake();if(v==='map'){ensureMap();pokeMapMenus();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},80)}}
+function go(v){var lp=$('locPanel');if(lp)lp.hidden=true;document.querySelectorAll('.view').forEach(function(e){e.classList.remove('active')});$('view-'+v).classList.add('active');document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('on',b.dataset.view===v)});window.scrollTo({top:0,behavior:'smooth'});try{history.replaceState(null,'','#'+v)}catch(e){}if(v==='fly'&&typeof lockWake==='function')lockWake();if(v!=='fly'&&typeof flying!=='undefined'&&!flying&&typeof unlockWake==='function')unlockWake();if(v==='map'){ensureMap();pokeMapMenus();setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize()},80)}if((v==='brief'||v==='fly'||v==='hangar')&&typeof groundDataRender==='function')groundDataRender()}
 function cacheKey(suffix){return loc.lat.toFixed(2)+","+loc.lon.toFixed(2)+":"+suffix}
 function setLiveStatus(state,msg){$('liveDot').className='live-dot'+(state==='stale'?' stale':state==='err'?' err':'');$('fetchStatus').textContent=msg}
 async function fetchRetry(url,opts,timeoutMs){
@@ -860,6 +896,7 @@ function setLocation(name,lat,lon,load,keepView){
  $('mapLoc').textContent=name.toUpperCase();
  if(typeof leafMap!=='undefined'&&leafMap){if(launchMk)launchMk.setLatLng([lat,lon]); if(keepView){if(!leafMap.getBounds().contains([lat,lon]))leafMap.panTo([lat,lon]);}else{leafMap.setView([lat,lon],9);} loadGrid();}
  if(load) loadAllLive(false);
+ if(typeof onLocChanged==='function')onLocChanged(); // v8.2: TFR + airspace follow the pin
 }
 
 // ---------- Place search (Nominatim, serialized ~1 req/s, deduped) ----------
@@ -1205,9 +1242,62 @@ $('gpsBtn').addEventListener('click',function(){
  var btn=this; btn.textContent='⌖ Locating…';
  navigator.geolocation.getCurrentPosition(async function(pos){ btn.textContent='⌖ Near me'; var la=pos.coords.latitude,lo=pos.coords.longitude; var nm='Near me ('+la.toFixed(3)+', '+lo.toFixed(3)+')'; try{var rev=await nomFetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+la+'&lon='+lo+'&zoom=10'); if(rev&&rev.display_name)nm=rev.display_name.split(',').slice(0,3).join(',');}catch(e){} setLocation(nm,la,lo,true); $('locPanel').hidden=true; },function(err){btn.textContent='⌖ Near me'; showToast('GPS unavailable: '+err.message);},{timeout:12000,enableHighAccuracy:true});
 });
-// ---------- Checklist ----------
-var checks=["Wing laid out & lines clear","Carabiners locked, reserve handle seated","Helmet, radio & gloves on","Fuel, prop & cage checked","Wind streamer checked — final GO decision"];
-$('checklist').innerHTML=checks.map(function(c,i){return '<label class="check"><input type="checkbox"><span>'+c+'</span></label>'}).join('');
+// ---------- Checklist (v8.2: editable — one list drives Brief + Fly) ----------
+// The item list lives in the store ('checkItems'); tick states live in 'checklist'
+// as a boolean array aligned by index. Every edit splices BOTH arrays together, so
+// a tick always travels with its item: an edit can never show a check the user did
+// not make, and a brand-new item always starts unticked. Pre-v8.2 stores have no
+// 'checkItems', so they get the original defaults and their ticks still line up.
+var DEFAULT_CHECKS=["Wing laid out & lines clear","Carabiners locked, reserve handle seated","Helmet, radio & gloves on","Fuel, prop & cage checked","Wind streamer checked — final GO decision"];
+var checks=(function(){var it=SB_STORE.get('checkItems',null);if(Array.isArray(it)&&it.length&&it.every(function(x){return typeof x==='string'&&x.trim()}))return it.slice();return DEFAULT_CHECKS.slice()})();
+var chkEditing=false;
+function saveCheckItems(){SB_STORE.set('checkItems',checks)}
+function chkStates(){var a=SB_STORE.get('checklist',null);if(!Array.isArray(a))a=[];var out=[];for(var i=0;i<checks.length;i++)out.push(!!a[i]);return out}
+function setChkStates(a){SB_STORE.set('checklist',a.slice(0,checks.length))}
+function renderChecklist(){
+ var box=$('checklist'); if(!box)return;
+ var wrap=$('chkEditWrap');
+ if(!chkEditing){
+   var st=chkStates();
+   box.innerHTML=checks.map(function(c,i){return '<label class="check"><input type="checkbox" data-chki="'+i+'"'+(st[i]?' checked':'')+'><span>'+escapeHtml(c)+'</span></label>'}).join('');
+   if(wrap)wrap.innerHTML='<div style="margin-top:10px"><button class="btn" id="chkEditBtn" style="min-height:44px">✎ Edit checklist</button></div>';
+   var eb=$('chkEditBtn'); if(eb)eb.addEventListener('click',function(){chkEditing=true;renderChecklist()});
+   return;
+ }
+ box.innerHTML=checks.map(function(c,i){
+   return '<div class="chk-erow"><input type="text" data-chkt="'+i+'" value="'+escapeHtml(c)+'" aria-label="Checklist item '+(i+1)+'">'
+     +'<button class="btn" data-chkup="'+i+'" aria-label="Move item up" '+(i===0?'disabled style="opacity:.35"':'')+'>↑</button>'
+     +'<button class="btn" data-chkdn="'+i+'" aria-label="Move item down" '+(i===checks.length-1?'disabled style="opacity:.35"':'')+'>↓</button>'
+     +'<button class="btn" data-chkdel="'+i+'" aria-label="Delete item">✕</button></div>';
+ }).join('')||'<p class="muted">No items — add one below.</p>';
+ if(wrap)wrap.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="chkAddBtn" style="min-height:44px">＋ Add item</button><button class="btn" id="chkResetBtn" style="min-height:44px">Reset to defaults</button><button class="btn primary" id="chkDoneBtn" style="min-height:44px">Done</button></div>';
+ var ab=$('chkAddBtn'); if(ab)ab.addEventListener('click',function(){
+   var st=chkStates(); checks.push('New check item'); st.push(false); saveCheckItems(); setChkStates(st); renderChecklist(); renderFlyChecks();
+   var inp=box.querySelector('[data-chkt="'+(checks.length-1)+'"]'); if(inp){inp.focus();inp.select()}
+ });
+ var rb=$('chkResetBtn'); if(rb)rb.addEventListener('click',function(){
+   checks=DEFAULT_CHECKS.slice(); saveCheckItems(); setChkStates(checks.map(function(){return false})); renderChecklist(); renderFlyChecks(); showToast('Checklist reset to the original five items.');
+ });
+ var db=$('chkDoneBtn'); if(db)db.addEventListener('click',function(){chkEditing=false;renderChecklist();renderFlyChecks()});
+}
+$('checklist').addEventListener('change',function(e){
+ var t=e.target; if(!t||t.type!=='checkbox'||t.dataset.chki==null)return;
+ var st=chkStates(); st[parseInt(t.dataset.chki,10)]=t.checked; setChkStates(st); renderFlyChecks();
+});
+$('checklist').addEventListener('input',function(e){
+ var t=e.target; if(!t||t.dataset.chkt==null)return;
+ checks[parseInt(t.dataset.chkt,10)]=t.value; saveCheckItems();
+});
+$('checklist').addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('[data-chkup],[data-chkdn],[data-chkdel]'):null; if(!b)return;
+ var st=chkStates();
+ if(b.dataset.chkup!=null){var i=parseInt(b.dataset.chkup,10); if(i>0){var c1=checks[i-1];checks[i-1]=checks[i];checks[i]=c1; var s1=st[i-1];st[i-1]=st[i];st[i]=s1}}
+ else if(b.dataset.chkdn!=null){var j=parseInt(b.dataset.chkdn,10); if(j<checks.length-1){var c2=checks[j+1];checks[j+1]=checks[j];checks[j]=c2; var s2=st[j+1];st[j+1]=st[j];st[j]=s2}}
+ else if(b.dataset.chkdel!=null){var k=parseInt(b.dataset.chkdel,10); checks.splice(k,1); st.splice(k,1)}
+ else return;
+ saveCheckItems(); setChkStates(st); renderChecklist(); renderFlyChecks();
+});
+renderChecklist();
 // ---------- Map (v7.0 — Windy-grade: animated particle field on a live forecast grid) ----------
 // One throttled Open-Meteo request per location: a 5x5 grid, hourly, only the variables the
 // layers need, pressure levels included. Cached per location for 50 min. Never per-point fan-out.
@@ -1925,6 +2015,8 @@ function startFlight(){
  flying=true;
  voiceUnlock(); voiceResetFlight(); voiceUi(); // v8.1: this tap is the user gesture that arms the voice for the flight
  if(typeof ltAutoStart==='function')ltAutoStart(); // v2: auto-share this flight if the pilot left Auto-share on
+ if(typeof trfFlightStart==='function')trfFlightStart(); // v8.2: SafeSky traffic polling rides the flight
+ if(typeof aspFlightStart==='function')aspFlightStart(); // v8.2: make sure airspace data is loaded for this flight
  $('gpsState').textContent=R.realGps?'GPS · REAL DEVICE':(R.gps?'GPS · DEMO':'GPS · NO DATA');
  $('gpsState').style.color=R.gps||R.realGps?'#2ee06f':'#ff5252';
  enterCockpitFS(); ensureFlyMap(); applyFlyOrient();
@@ -1958,6 +2050,8 @@ function flyTick(){
  $('insTime').textContent=fmtDur(secs); $('flyClock').textContent='REC '+fmtDur(secs);
  updateRTH(); updateFlyMap();
  voiceTick(); // v8.1: spoken callouts ride the same 1 s tick, after GH.state is fresh
+ if(typeof aspTick==='function')aspTick(); // v8.2: airspace proximity on the same tick
+ if(typeof trfProximity==='function')trfProximity(); // v8.2: traffic proximity on the same tick
 }
 // Downsample the recorded track for logbook storage: [lat, lon, altFt, tSec] points,
 // at most one point per 4 s of flight, capped at ~400 points, coords rounded to 5 dp.
@@ -1976,8 +2070,11 @@ function stopFlight(){
  flying=false; clearInterval(flyTimer); exitCockpitFS(); clearFlyRotation();
  voiceSay('Landed.','queue'); // v8.1: landing callout (voiceSay itself checks the on/off setting)
  if(typeof ltFlightStopped==='function')ltFlightStopped(); // v2: a flight-linked share ends at landing
+ if(typeof trfFlightStop==='function')trfFlightStop(); // v8.2: traffic polling stops with the flight
+ if(typeof aspFlightStop==='function')aspFlightStop(); // v8.2: airspace banners clear with the flight
  var p=acProfile(); var burned=Math.max(0,R.startFuel-(R.fuelRem!=null?R.fuelRem:R.startFuel));
- var entry={where:'Flight at '+loc.name,site:loc.name,when:new Date().toLocaleString(),dateISO:new Date().toISOString(),dur:fmtDur(secs),durSec:secs,distMi:Math.round(FLY.distMi*10)/10,maxAltFt:Math.round(FLY.maxAltFt),topSpd:Math.round(FLY.topSpdMph),mode:R.realGps?'Real GPS':'Demo',ac:($('hgName').value||'').trim(),fuelBurned:Math.round(burned*100)/100};
+ var _ac=(typeof activeAc==='function')?activeAc():null;
+ var entry={where:'Flight at '+loc.name,site:loc.name,when:new Date().toLocaleString(),dateISO:new Date().toISOString(),dur:fmtDur(secs),durSec:secs,distMi:Math.round(FLY.distMi*10)/10,maxAltFt:Math.round(FLY.maxAltFt),topSpd:Math.round(FLY.topSpdMph),mode:R.realGps?'Real GPS':'Demo',ac:_ac?String(_ac.name||'').trim():($('hgName').value||'').trim(),acId:_ac?_ac.id:null,fuelBurned:Math.round(burned*100)/100};
  var savedTrack=downsampleTrack(flyTrack); if(savedTrack)entry.track=savedTrack; // stored WITH the flight so the Hangar viewer can map/replay it later
  if(window._sbSaveFlight)window._sbSaveFlight(entry);
  renderLogbook();
@@ -2244,8 +2341,27 @@ function exitMapFS(){var box=document.querySelector('.mapbox');if(box)box.classL
 function toggleMapFS(){var box=document.querySelector('.mapbox');if(!box)return;if(document.fullscreenElement){document.exitFullscreen();return}box.classList.add('fs');syncMapExitFs();if(box.requestFullscreen){box.requestFullscreen().catch(function(){showToast('Fullscreen API not available here - the map is expanded in-page instead. Tap ✕ Exit to close it.');syncMapExitFs()})}setTimeout(function(){if(typeof leafMap!=='undefined'&&leafMap)leafMap.invalidateSize();sizeWindCanvas()},350)}
 document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement){var b=document.querySelector('.mapbox.fs');if(b)b.classList.remove('fs')}syncMapExitFs();fsBtnLabel();sizeFlyMapSoon();if(typeof leafMap!=='undefined'&&leafMap)setTimeout(function(){leafMap.invalidateSize();sizeWindCanvas()},120)});
 // ---------- Logbook (Hangar cards, backed by the real on-device store) ----------
+function logEntryMatchesAc(f,filter){
+ if(!filter||filter==='all')return true;
+ if(f.acId)return f.acId===filter;
+ // Legacy entries (pre-v8.2) carry only the aircraft NAME — match it against the fleet.
+ if(typeof FLEET==='undefined')return true;
+ for(var i=0;i<FLEET.list.length;i++){if(FLEET.list[i].id===filter)return (f.ac||'')===(FLEET.list[i].name||'')}
+ return true;
+}
 function renderLogbook(){
  var lb=SB_STORE.get('logbook',[]); if(!Array.isArray(lb))lb=[];
+ // v8.2: per-aircraft filter. Options are rebuilt here so new aircraft show up;
+ // data-lbi always carries the index into the FULL logbook, so the flight viewer
+ // opens the right entry even while a filter is on.
+ var sel=$('logFilterSel');
+ if(sel&&typeof FLEET!=='undefined'){
+   var cur=SB_STORE.get('logFilter','all');
+   var opts='<option value="all">All aircraft</option>'+FLEET.list.map(function(a){return '<option value="'+a.id+'">'+escapeHtml((a.name||'').trim()||'Unnamed aircraft')+'</option>'}).join('');
+   if(sel.innerHTML!==opts)sel.innerHTML=opts;
+   sel.value=FLEET.list.some(function(a){return a.id===cur})?cur:'all';
+ }
+ var filter=sel?sel.value:'all';
  if(!lb.length){
    $('logTotal').innerHTML='0 <small>flights logged</small>';
    $('logDetail').textContent='Flights you record with REC are saved on this device and appear here. Tap any flight to view it — track map, replay and its own GPX export.';
@@ -2256,7 +2372,13 @@ function renderLogbook(){
  var totH=0; lb.forEach(function(f){ if(f.durSec!=null)totH+=f.durSec/3600; else if(f.dur){var parts=String(f.dur).split(':').map(Number); if(parts.length===2)totH+=(parts[0]*60+parts[1])/3600; else if(parts.length===3)totH+=parts[0]+parts[1]/60+parts[2]/3600} });
  $('logTotal').innerHTML=lb.length+' <small>flight(s) · '+totH.toFixed(1)+' hrs total on this device</small>';
  $('logDetail').textContent='Flights recorded with REC are saved on this device and listed below. Tap any flight to view it — track map, replay and its own GPX export.';
- $('recentFlights').innerHTML=lb.slice(0,20).map(function(f,i){
+ var rows=lb.map(function(f,i){return{f:f,i:i}}).filter(function(r){return logEntryMatchesAc(r.f,filter)});
+ if(!rows.length){
+   $('recentFlights').innerHTML='<p class="muted">No flights logged for this aircraft yet — flights you record while it is the active aircraft land here.</p>';
+   return;
+ }
+ $('recentFlights').innerHTML=rows.slice(0,20).map(function(r){
+   var f=r.f;
    var d=f.dateISO?new Date(f.dateISO):(f.when?new Date(f.when):null);
    var mon=d&&!isNaN(d)?d.toLocaleDateString([],{month:'short'}).toUpperCase():'—';
    var day=d&&!isNaN(d)?String(d.getDate()).padStart(2,'0'):'—';
@@ -2266,7 +2388,7 @@ function renderLogbook(){
    else if(f.dur)durLbl=f.dur;
    var nums=durLbl+(f.distMi!=null?' · '+Number(f.distMi).toFixed(1)+' MI':'')+(f.maxAltFt?' · '+Number(f.maxAltFt).toLocaleString()+' FT':'');
    var chip=f.ac||f.mode||'';
-   return '<div class="lb-card" data-lbi="'+i+'" role="button" tabindex="0" aria-label="View flight at '+escapeHtml(site)+'"><div class="lb-date"><div class="m">'+mon+'</div><div class="d">'+day+'</div></div><div class="lb-main"><div class="lb-site">'+escapeHtml(site)+'</div><div class="lb-nums">'+escapeHtml(nums)+'</div></div>'+(chip?'<div class="lb-wing">'+escapeHtml(chip)+'</div>':'')+'<div class="lb-view">View ›</div></div>';
+   return '<div class="lb-card" data-lbi="'+r.i+'" role="button" tabindex="0" aria-label="View flight at '+escapeHtml(site)+'"><div class="lb-date"><div class="m">'+mon+'</div><div class="d">'+day+'</div></div><div class="lb-main"><div class="lb-site">'+escapeHtml(site)+'</div><div class="lb-nums">'+escapeHtml(nums)+'</div></div>'+(chip?'<div class="lb-wing">'+escapeHtml(chip)+'</div>':'')+'<div class="lb-view">View ›</div></div>';
  }).join('');
 }
 // ---------- Flight viewer (Hangar): one saved flight — stats, track map, replay, GPX ----------
@@ -2351,21 +2473,459 @@ function renderFlyChecks(){
  $('flyChecks').innerHTML=checks.map(function(c,i){var on=arr&&arr[i];return '<label class="flycheck'+(on?' done':'')+'"><input type="checkbox" data-fc="'+i+'"'+(on?' checked':'')+'><span class="box">✓</span><span>'+escapeHtml(c)+'</span></label>'}).join('');
  $('flyChecks').querySelectorAll('input[type=checkbox]').forEach(function(b){b.addEventListener('change',function(){
    var a=[]; $('flyChecks').querySelectorAll('input[type=checkbox]').forEach(function(x){a.push(x.checked)});
-   SB_STORE.set('checklist',a);
-   var boxes=document.querySelectorAll('#checklist input[type=checkbox]'); boxes.forEach(function(x,i){if(a[i]!=null)x.checked=a[i]});
+   setChkStates(a);
+   renderChecklist();
    renderFlyChecks();
  })});
 }
+// ---------- Shared geometry: distance from a point to GeoJSON polygons (miles) ----------
+function _projX(lon,lat0){return lon*69.0*Math.cos(lat0*D2R)}
+function _ptSeg(px,py,ax,ay,bx,by){var dx=bx-ax,dy=by-ay;var L2=dx*dx+dy*dy;var t=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));var ex=ax+t*dx-px,ey=ay+t*dy-py;return Math.sqrt(ex*ex+ey*ey)}
+function _ptInRing(lat,lon,ring){var inside=false;for(var i=0,j=ring.length-1;i<ring.length;j=i++){var xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside}return inside}
+function gjPolys(geom){if(!geom)return[];if(geom.type==='Polygon')return[geom.coordinates];if(geom.type==='MultiPolygon')return geom.coordinates;return[]}
+// polys: [ polygon, ... ]; polygon: [ ring, ... ]; ring: [[lon,lat],...]. Inside the
+// outer ring = distance 0 (holes ignored — conservative for alerting).
+function polyDistMi(lat,lon,polys){
+ if(!polys||!polys.length)return null;
+ for(var p=0;p<polys.length;p++){var poly=polys[p];if(poly&&poly.length&&poly[0].length>2&&_ptInRing(lat,lon,poly[0]))return 0}
+ var px=_projX(lon,lat),py=lat*69.0,best=Infinity;
+ for(var q=0;q<polys.length;q++){var pl=polys[q];if(!pl)continue;for(var r=0;r<pl.length;r++){var ring=pl[r];for(var i=0;i<ring.length-1;i++){
+   var d=_ptSeg(px,py,_projX(ring[i][0],lat),ring[i][1]*69.0,_projX(ring[i+1][0],lat),ring[i+1][1]*69.0);
+   if(d<best)best=d;
+ }}}
+ return best===Infinity?null:best;
+}
+function fmtWhen(ms){var d=new Date(ms);return d.toLocaleDateString([],{weekday:'short'})+' '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+// ---------- TFR check (v8.2): FAA TFR list via the hourly GeoJSON mirror ----------
+// The FAA's own export sends no CORS header, so a browser app cannot read it; the
+// mirror (raw.githubusercontent.com, ACAO *) republishes the same FAA data as
+// GeoJSON with a generated_utc stamp. The stamp is shown with the data, and data
+// older than 3 h is labelled STALE — old TFR data is never presented as current.
+var TFR_URL='https://raw.githubusercontent.com/Mattbusel/faa-tfr-geojson/data/tfr.geojson';
+var TFR={feats:null,gen:null,genMs:0,err:false,loading:false};
+function tfrAgeMin(){return TFR.genMs?Math.max(0,Math.round((Date.now()-TFR.genMs)/60000)):null}
+function tfrStale(){var a=tfrAgeMin();return a==null||a>180}
+async function tfrLoad(force){
+ var cache=SB_STORE.get('tfrCache',null);
+ if(cache&&Array.isArray(cache.feats)){TFR.feats=cache.feats;TFR.gen=cache.gen;TFR.genMs=cache.genMs||0}
+ if(!force&&TFR.feats&&cache&&(Date.now()-cache.at)<30*60000){tfrRender();return}
+ if(TFR.loading)return; TFR.loading=true; tfrRender();
+ try{
+   var r=await fetchRetry(TFR_URL,{headers:{'Accept':'application/json'}},15000);
+   var j=await r.json();
+   if(!j||!Array.isArray(j.features))throw new Error('bad TFR data');
+   TFR.feats=j.features; TFR.gen=j.generated_utc||null; TFR.genMs=TFR.gen?Date.parse(TFR.gen):0; TFR.err=false;
+   SB_STORE.set('tfrCache',{gen:TFR.gen,genMs:TFR.genMs,at:Date.now(),feats:j.features});
+ }catch(e){TFR.err=true}
+ TFR.loading=false; tfrRender();
+}
+function tfrNear(){
+ if(!TFR.feats)return null;
+ var now=Date.now(),dayMs=24*3600000,out=[];
+ TFR.feats.forEach(function(f){
+   var p=f.properties||{};
+   var exp=p.expires_utc?Date.parse(p.expires_utc):null;
+   if(exp&&exp<now)return;
+   var eff=p.effective_utc?Date.parse(p.effective_utc):null;
+   if(!p.active_now&&!(eff&&eff<=now+dayMs))return;
+   var d=polyDistMi(loc.lat,loc.lon,gjPolys(f.geometry));
+   if(d==null||d>10)return;
+   out.push({p:p,dist:d,eff:eff,exp:exp});
+ });
+ out.sort(function(a,b){return a.dist-b.dist});
+ return out;
+}
+function tfrWindow(t){
+ if(t.p.active_now)return 'Active now'+(t.exp?' · ends '+fmtWhen(t.exp):'');
+ if(t.eff)return 'Begins '+fmtWhen(t.eff)+(t.exp?' · ends '+fmtWhen(t.exp):'');
+ return 'Scheduled';
+}
+function tfrRender(){
+ var st=$('tfrStatus'),list=$('tfrList'),pf=$('pfTfr'); if(!st||!list)return;
+ var age=tfrAgeMin(),stale=tfrStale();
+ if(!TFR.feats){
+   st.textContent=TFR.loading?'Checking the FAA TFR list…':(TFR.err?'TFR data unavailable — check tfr.faa.gov before flight.':'TFR check has not run yet.');
+   list.innerHTML='';
+   if(pf){pf.className='pf-data'+(TFR.err?' warn':'');pf.textContent='TFR · '+(TFR.err?'DATA UNAVAILABLE — CHECK TFR.FAA.GOV':'CHECKING…')}
+   return;
+ }
+ var near=tfrNear()||[];
+ var ageTxt=age==null?'age unknown':(age<2?'just updated':age<60?age+' min old':Math.floor(age/60)+' h '+(age%60)+' min old');
+ st.innerHTML='TFR data as of '+escapeHtml(TFR.genMs?new Date(TFR.genMs).toLocaleString():'—')+' ('+ageTxt+')'+(stale?' · <strong style="color:#fbbf24">STALE — treat with caution and confirm at tfr.faa.gov</strong>':'')+(TFR.err?' · refresh failed, showing last good data':'');
+ if(!near.length){
+   list.innerHTML='<p style="margin:6px 0 0">✓ <strong>No TFRs within 10 mi of '+escapeHtml(loc.name)+'</strong> that are active now or begin in the next 24 h.</p>';
+ } else {
+   list.innerHTML=near.map(function(t){
+     var desc=(t.p.description||t.p.city||'TFR').trim(); if(desc.length>110)desc=desc.slice(0,110)+'…';
+     var vert=(t.p.floor_ft!=null?'From '+(t.p.surface_floor?'the surface':Number(t.p.floor_ft).toLocaleString()+' ft '+(t.p.floor_ref||'')):'')+(t.p.ceiling_ft!=null?' to '+(Number(t.p.ceiling_ft)>=99900?'unlimited':Number(t.p.ceiling_ft).toLocaleString()+' ft '+(t.p.ceiling_ref||'')):'');
+     return '<div class="tfr-row"><span class="fw-pill '+((t.dist<0.05||t.p.active_now)?'st-ended':'st-wait')+'">'+escapeHtml(t.p.type||'TFR')+'</span><div style="flex:1;min-width:0"><strong>'+escapeHtml(desc)+'</strong><br><span class="muted">'+(t.dist<0.05?'OVER YOUR POSITION':t.dist.toFixed(1)+' mi away')+' · '+escapeHtml(tfrWindow(t))+(vert?' · '+escapeHtml(vert):'')+' · NOTAM '+escapeHtml(t.p.notam_id||'')+(t.p.faa_url?' · <a href="'+escapeHtml(t.p.faa_url)+'" target="_blank" rel="noopener">FAA detail</a>':'')+'</span></div></div>';
+   }).join('');
+ }
+ if(pf){
+   if(!near.length){pf.className='pf-data';pf.textContent='TFR ✓ · No TFRs within 10 mi (data '+ageTxt+(stale?', STALE':'')+')'}
+   else{var n0=near[0];pf.className='pf-data '+(n0.dist<0.05?'bad':'warn');pf.textContent='TFR ⚠ · '+near.length+' within 10 mi — nearest '+(n0.dist<0.05?'OVER YOU':n0.dist.toFixed(1)+' mi')+' ('+(n0.p.type||'TFR')+'). Full list on the Brief tab.'+(stale?' DATA STALE — CONFIRM AT TFR.FAA.GOV.':'')}
+ }
+}
+// ---------- Airspace proximity (v8.2): FAA ArcGIS airspace service ----------
+// Live-verified 2026-12-18: services6.arcgis.com/ssFJjBXIUyZDrSYZ Airspace layer,
+// ACAO *, f=geojson. TYPE_CODE carries CLASS / R / P / MOA / W / A; vertical limits
+// are DISTVERT*_VAL + a reference code (SFC = ft AGL, MSL = ft MSL, STD = flight
+// level, -9998 = unlimited). Class A and the enroute Class E floors (E5/E6) are
+// excluded — they blanket the country and mean nothing to a paramotor pilot. The
+// service has a shared request quota, so geometry is generalized (~111 m) and
+// cached per 0.2° cell for 7 days: one query per flying area, not per minute.
+var ASP_URL='https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/ArcGIS/rest/services/Airspace/FeatureServer/0/query';
+var ASP={feats:null,cell:null,err:false,loading:false,insideKey:'',lastEval:0,lastPos:null};
+function aspCellKey(lat,lon){return (Math.round(lat*5)/5).toFixed(2)+','+(Math.round(lon*5)/5).toFixed(2)}
+function aspSlim(f){
+ var polys=gjPolys(f.geometry).map(function(poly){return poly.map(function(ring){return ring.map(function(c){return [Math.round(c[0]*10000)/10000,Math.round(c[1]*10000)/10000]})})});
+ var p=f.properties||{};
+ return {n:p.NAME_TXT||'',t:p.TYPE_CODE||'',c:p.CLASS_CODE||'',l:p.LOCALTYPE_TXT||'',lo:p.DISTVERTLOWER_VAL,lc:p.DISTVERTLOWER_CODE||'',hi:p.DISTVERTUPPER_VAL,hc:p.DISTVERTUPPER_CODE||'',vl:p.VERTLIMITS_TXT||'',g:polys};
+}
+async function aspLoad(force){
+ var key=aspCellKey(loc.lat,loc.lon);
+ if(!force&&ASP.feats&&ASP.cell===key){aspRenderGround();return}
+ var cache=SB_STORE.get('aspCache',null);
+ if(!force&&cache&&cache.cell===key&&Array.isArray(cache.feats)&&(Date.now()-cache.at)<7*86400000){ASP.feats=cache.feats;ASP.cell=key;ASP.err=false;aspRenderGround();return}
+ if(ASP.loading)return; ASP.loading=true;
+ var w="TYPE_CODE IN ('CLASS','R','P','MOA','W','A') AND (CLASS_CODE IS NULL OR CLASS_CODE<>'A') AND (LOCALTYPE_TXT IS NULL OR LOCALTYPE_TXT NOT IN ('CLASS_E5','CLASS_E6'))";
+ var env=(loc.lon-0.35).toFixed(3)+','+(loc.lat-0.30).toFixed(3)+','+(loc.lon+0.35).toFixed(3)+','+(loc.lat+0.30).toFixed(3);
+ var url=ASP_URL+'?where='+encodeURIComponent(w)+'&geometry='+encodeURIComponent(env)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields='+encodeURIComponent('NAME_TXT,TYPE_CODE,CLASS_CODE,LOCALTYPE_TXT,DISTVERTLOWER_VAL,DISTVERTLOWER_CODE,DISTVERTUPPER_VAL,DISTVERTUPPER_CODE,VERTLIMITS_TXT,WORKHR_CODE')+'&returnGeometry=true&f=geojson&geometryPrecision=4&maxAllowableOffset=0.001&resultRecordCount=500';
+ try{
+   var r=await fetchRetry(url,{headers:{'Accept':'application/json'}},20000);
+   var j=await r.json();
+   if(!j||!Array.isArray(j.features))throw new Error('bad airspace data');
+   ASP.feats=j.features.map(aspSlim); ASP.cell=key; ASP.err=false;
+   try{var slimJson=JSON.stringify({cell:key,at:Date.now(),feats:ASP.feats}); if(slimJson.length<700000)SB_STORE.set('aspCache',{cell:key,at:Date.now(),feats:ASP.feats})}catch(e){}
+ }catch(e){ASP.err=true}
+ ASP.loading=false; aspRenderGround();
+}
+function aspLimFt(val,code,groundFt){
+ if(val==null||val===-9998||isNaN(val))return null;
+ if(code==='STD')return val*100;
+ if(code==='MSL')return val;
+ if(code==='SFC'||code==='AGL')return (groundFt||0)+val;
+ return val;
+}
+function aspFloorIsSurface(f){return (f.lc==='SFC'||f.lc==='AGL')&&(f.lo==null||Number(f.lo)===0)}
+function aspClassOf(f){
+ if(f.t==='CLASS'){
+   if(f.c==='B'||f.c==='C'||f.c==='D')return{kind:f.c,label:'Class '+f.c,sev:2};
+   if(f.c==='E'&&aspFloorIsSurface(f))return{kind:'E',label:'Class E surface area',sev:2};
+   return null;
+ }
+ if(f.t==='R')return{kind:'R',label:'Restricted area '+(f.n||''),sev:2};
+ if(f.t==='P')return{kind:'P',label:'Prohibited area '+(f.n||''),sev:2};
+ if(f.t==='MOA')return{kind:'MOA',label:(f.n||'')+' MOA',sev:1};
+ if(f.t==='W')return{kind:'W',label:'Warning area '+(f.n||''),sev:1};
+ if(f.t==='A')return{kind:'A',label:'Alert area '+(f.n||''),sev:1};
+ return null;
+}
+function aspApplies(f,altFt,groundFt){
+ // Vertical bracket: with a known altitude, only airspace whose limits contain it
+ // counts. Without one, only surface-floored airspace counts.
+ if(altFt==null)return aspFloorIsSurface(f);
+ var lo=aspLimFt(f.lo,f.lc,groundFt),hi=aspLimFt(f.hi,f.hc,groundFt);
+ if(lo!=null&&altFt<lo)return false;
+ if(hi!=null&&altFt>hi)return false;
+ return true;
+}
+function aspEvalAt(lat,lon,altFt){
+ if(!ASP.feats)return null;
+ var ground=(typeof liveWx!=='undefined'&&liveWx)?liveWx.elevFt:0;
+ var inside=null,insideAdv=null,nearest=null;
+ ASP.feats.forEach(function(f){
+   var cls=aspClassOf(f); if(!cls)return;
+   if(!aspApplies(f,altFt,ground))return;
+   var d=polyDistMi(lat,lon,f.g); if(d==null)return;
+   var item={cls:cls,f:f,dist:d};
+   if(d<0.05){if(cls.sev===2){if(!inside)inside=item}else if(!insideAdv)insideAdv=item}
+   else if(cls.sev===2&&(!nearest||d<nearest.dist))nearest=item;
+ });
+ return {inside:inside,insideAdv:insideAdv,nearest:nearest};
+}
+function aspTick(){
+ var strip=$('aspStrip'); if(!strip)return;
+ if(!flying){strip.hidden=true;return}
+ if(!ASP.feats){aspLoad(false);return}
+ var pos=FLY.lastPos||[loc.lat,loc.lon];
+ var now=Date.now();
+ if(ASP.lastPos&&now-ASP.lastEval<4000&&distMi(ASP.lastPos[0],ASP.lastPos[1],pos[0],pos[1])<0.05)return;
+ ASP.lastEval=now; ASP.lastPos=pos;
+ var ev=aspEvalAt(pos[0],pos[1],FLY.altFt);
+ if(!ev){strip.hidden=true;return}
+ if(ev.inside){
+   var it=ev.inside,key=it.cls.kind+'|'+it.f.n;
+   strip.className='asp-strip bad'; strip.hidden=false;
+   strip.textContent='⚠ INSIDE '+it.cls.label.toUpperCase()+(it.cls.kind.length===1&&it.f.n?' — '+it.f.n:'')+(it.f.vl?' · limits '+it.f.vl:'')+'. FAA data — not for navigation.';
+   if(ASP.insideKey!==key){ASP.insideKey=key;voiceSay('Warning. You are inside '+it.cls.label+' airspace.',(it.cls.kind==='R'||it.cls.kind==='P')?'urgent':'queue')}
+ } else {
+   if(ASP.insideKey)ASP.insideKey='';
+   if(ev.nearest&&ev.nearest.dist<=2){
+     strip.className='asp-strip'; strip.hidden=false;
+     strip.textContent='⚠ APPROACHING '+ev.nearest.cls.label.toUpperCase()+' — '+ev.nearest.dist.toFixed(1)+' MI'+(ev.nearest.f.n?' · '+ev.nearest.f.n:'');
+   } else if(ev.insideAdv){
+     strip.className='asp-strip adv'; strip.hidden=false;
+     strip.textContent='ⓘ '+ev.insideAdv.cls.label.toUpperCase()+' — special-use airspace (advisory). Check its activity before entering.';
+   } else strip.hidden=true;
+ }
+}
+function aspFlightStart(){aspLoad(false)}
+function aspFlightStop(){var s=$('aspStrip');if(s)s.hidden=true;ASP.insideKey=''}
+function aspRenderGround(){
+ var pf=$('pfAsp'),list=$('aspList');
+ if(!ASP.feats){
+   var msg=ASP.loading?'AIRSPACE · loading FAA data…':(ASP.err?'AIRSPACE · data unavailable — check a current sectional before flight.':'AIRSPACE · loading…');
+   if(pf){pf.className='pf-data'+(ASP.err?' warn':'');pf.textContent=msg}
+   if(list)list.innerHTML='<p class="muted" style="margin:8px 0 0">'+escapeHtml(msg.replace('AIRSPACE · ',''))+'</p>';
+   if(!ASP.loading)aspLoad(false);
+   return;
+ }
+ var items=[];
+ ASP.feats.forEach(function(f){
+   var cls=aspClassOf(f); if(!cls)return;
+   var d=polyDistMi(loc.lat,loc.lon,f.g); if(d==null||d>10)return;
+   items.push({cls:cls,f:f,dist:d});
+ });
+ items.sort(function(a,b){return a.dist-b.dist});
+ if(pf){
+   if(!items.length){pf.className='pf-data';pf.textContent='AIRSPACE ✓ · No controlled or restricted airspace within 10 mi of here (FAA data).'}
+   else{var hard=items.some(function(i){return i.cls.sev===2});pf.className='pf-data'+(items[0].dist<0.05?' bad':(hard?' warn':''));pf.textContent='AIRSPACE · '+items.slice(0,3).map(function(i){return i.cls.label+' '+(i.dist<0.05?'OVERHEAD':i.dist.toFixed(1)+' mi')}).join(' · ')+(items.length>3?' · +'+(items.length-3)+' more (Brief)':'')}
+ }
+ if(list){
+   if(!items.length)list.innerHTML='<p style="margin:8px 0 0">✓ <strong>No controlled or restricted airspace within 10 mi</strong> of your pin (FAA airspace data).</p>';
+   else list.innerHTML='<p class="muted" style="margin:10px 0 0">Airspace within 10 mi of your pin (FAA data — not for navigation; verify with a current sectional):</p>'+items.map(function(i){
+     return '<div class="asp-row"><span class="fw-pill '+(i.cls.sev===2?'st-wait':'st-off')+'">'+escapeHtml(i.cls.kind)+'</span><div style="flex:1;min-width:0"><strong>'+escapeHtml(i.cls.label)+'</strong>'+(i.cls.kind.length===1&&i.f.n?' · '+escapeHtml(i.f.n):'')+'<br><span class="muted">'+(i.dist<0.05?'Your pin is inside it':i.dist.toFixed(1)+' mi away')+(i.f.vl?' · vertical limits '+escapeHtml(i.f.vl):'')+'</span></div></div>';
+   }).join('');
+ }
+}
+// ---------- Traffic — SafeSky (v8.2) ----------
+// SafeSky Public API, live-verified CORS-open (ACAO *, x-api-key allowed). The key
+// is the pilot's own: it lives only in this device's store, is sent only to
+// SafeSky, and is never logged. ssk_test_ keys route to the sandbox host and the
+// UI labels that traffic as test data. Units per SafeSky's model definition:
+// altitude = metres AMSL, ground_speed = m/s, course = degrees, last_update = epoch s.
+// ADVISORY beacons are declared UAV zones, not aircraft — never plotted as traffic.
+var TRF={key:'',on:false,state:'init',beacons:[],prev:{},lastAlert:{},timer:null,group:null,marks:{}};
+try{TRF.key=SB_STORE.get('safeskyKey','')||'';TRF.on=SB_STORE.get('trafficOn',false)===true}catch(e){}
+function trfIsSandbox(){return TRF.key.indexOf('ssk_test_')===0}
+function trfBase(){return trfIsSandbox()?'https://sandbox-public-api.safesky.app':'https://public-api.safesky.app'}
+function trfStateKey(){
+ if(!TRF.key)return 'nokey';
+ if(TRF.state==='badkey')return 'badkey';
+ if(TRF.state==='down')return 'down';
+ if(TRF.state==='traffic')return 'traffic';
+ if(TRF.state==='none')return 'none';
+ return TRF.on?'ready':'off';
+}
+function trfStateText(){
+ var sb=(trfIsSandbox()&&TRF.key)?' · SafeSky sandbox — test data':'';
+ switch(trfStateKey()){
+  case 'nokey': return 'Traffic needs your SafeSky key — add it in the Hangar.';
+  case 'badkey': return 'SafeSky key not accepted — check the key in the Hangar.';
+  case 'down': return 'SafeSky feed unreachable — traffic unavailable right now.';
+  case 'traffic': return 'Traffic on — '+TRF.beacons.length+' aircraft within ~15 mi.'+sb;
+  case 'none': return 'Traffic on — no traffic within ~15 mi.'+sb;
+  case 'ready': return 'Traffic on — polling starts when you fly.'+sb;
+  default: return 'Traffic off — turn it on in the Hangar (needs your SafeSky key).';
+ }
+}
+function trfRenderState(){
+ var s=$('ssStatus'); if(s)s.textContent='Traffic: '+trfStateText();
+ var pf=$('pfTrf'); if(pf){var k=trfStateKey();pf.className='pf-data'+((k==='badkey'||k==='down')?' warn':'');pf.textContent='TRAFFIC · '+trfStateText()}
+}
+async function trfPoll(){
+ if(!TRF.on||!TRF.key)return;
+ var pos=(typeof FLY!=='undefined'&&FLY.lastPos)?FLY.lastPos:[loc.lat,loc.lon];
+ var dLat=0.11,dLon=0.11/Math.max(0.3,Math.cos(pos[0]*D2R));
+ var vp=[(pos[0]-dLat).toFixed(4),(pos[1]-dLon).toFixed(4),(pos[0]+dLat).toFixed(4),(pos[1]+dLon).toFixed(4)].join(',');
+ var ctrl=new AbortController(); var to=setTimeout(function(){ctrl.abort()},12000);
+ try{
+   var r=await fetch(trfBase()+'/v1/beacons?viewport='+encodeURIComponent(vp)+'&show_grounded=false',{headers:{'x-api-key':TRF.key},signal:ctrl.signal});
+   clearTimeout(to);
+   if(r.status===401||r.status===403){TRF.state='badkey';trfRenderState();return}
+   if(!r.ok){TRF.state='down';trfRenderState();return}
+   var j=await r.json();
+   trfProcess(Array.isArray(j)?j:((j&&(j.beacons||j.data))||[]));
+ }catch(e){clearTimeout(to);TRF.state='down';trfRenderState()}
+}
+function trfProcess(arr){
+ var out=[];
+ (arr||[]).forEach(function(b){
+   if(!b||b.transponder_type==='ADVISORY')return;
+   var la=Number(b.latitude),lo=Number(b.longitude);
+   if(isNaN(la)||isNaN(lo))return;
+   if(b.status==='GROUNDED')return;
+   out.push({id:String(b.id||b.call_sign||(la+','+lo)),lat:la,lon:lo,
+     altFt:(b.altitude!=null&&!isNaN(b.altitude))?Number(b.altitude)*3.28084:null,
+     spdMph:(b.ground_speed!=null&&!isNaN(b.ground_speed))?Number(b.ground_speed)*2.23694:null,
+     course:(b.course!=null&&!isNaN(b.course))?Number(b.course):null,
+     cs:(b.call_sign||'').trim(),type:b.beacon_type||''});
+ });
+ TRF.beacons=out;
+ TRF.state=out.length?'traffic':'none';
+ trfPlot(); trfProximity(); trfRenderState();
+}
+function trfIcon(course){
+ return L.divIcon({className:'trf-icon',html:'<div style="transform:rotate('+Math.round(course||0)+'deg)">✈</div>',iconSize:[26,26],iconAnchor:[13,13]});
+}
+function trfPlot(){
+ if(!window.L||typeof flyMap==='undefined'||!flyMap)return;
+ if(!TRF.group){TRF.group=L.layerGroup().addTo(flyMap);TRF.marks={}}
+ var seen={};
+ var pos=(typeof FLY!=='undefined'&&FLY.lastPos)?FLY.lastPos:null;
+ TRF.beacons.forEach(function(b){
+   seen[b.id]=1;
+   var html='<strong>'+escapeHtml(b.cs||b.id)+'</strong>'+(b.type?' · '+escapeHtml(b.type):'')+'<br>'
+     +(b.altFt!=null?Math.round(b.altFt).toLocaleString()+' ft':'alt —')
+     +(b.spdMph!=null?' · '+Math.round(b.spdMph)+' mph':'')
+     +(pos?' · '+distMi(pos[0],pos[1],b.lat,b.lon).toFixed(1)+' mi':'');
+   if(TRF.marks[b.id]){TRF.marks[b.id].setLatLng([b.lat,b.lon]);TRF.marks[b.id].setIcon(trfIcon(b.course));TRF.marks[b.id].setPopupContent(html)}
+   else{TRF.marks[b.id]=L.marker([b.lat,b.lon],{icon:trfIcon(b.course)}).bindPopup(html).addTo(TRF.group)}
+ });
+ Object.keys(TRF.marks).forEach(function(id){if(!seen[id]){TRF.group.removeLayer(TRF.marks[id]);delete TRF.marks[id]}});
+}
+function trfClock(brg,hdg){
+ if(hdg==null||isNaN(hdg))return cardinal(brg);
+ var rel=((brg-hdg)%360+360)%360; var c=Math.round(rel/30); if(c===0)c=12; return c+" o'clock";
+}
+function trfSpokenDist(d){if(d<0.75)return 'half a mile';if(d<1.5)return 'one mile';return Math.round(d)+' miles'}
+function trfSpokenAlt(rel){
+ if(rel==null)return '';
+ if(Math.abs(rel)<50)return ', same altitude';
+ return ', '+voiceNum(Math.round(Math.abs(rel)/100)*100)+' feet '+(rel>0?'above':'below');
+}
+function trfProximity(){
+ var strip=$('trfStrip'); if(!strip)return;
+ if(!flying||!TRF.on||!TRF.key){strip.hidden=true;return}
+ var pos=FLY.lastPos; if(!pos){strip.hidden=true;return}
+ var now=Date.now(),best=null;
+ TRF.beacons.forEach(function(b){
+   var d=distMi(pos[0],pos[1],b.lat,b.lon);
+   var prev=TRF.prev[b.id];
+   var closing=prev?(d<prev.d-0.02):false; // range shrank since the last poll
+   TRF.prev[b.id]={d:d,t:now};
+   if(d>3)return;
+   var rel=(b.altFt!=null&&FLY.altFt!=null)?(b.altFt-FLY.altFt):null;
+   if(rel==null||Math.abs(rel)>1000)return;
+   if(!closing)return;
+   if(!best||d<best.d)best={b:b,d:d,rel:rel};
+ });
+ if(!best){strip.hidden=true;return}
+ var brg=brgTo(pos[0],pos[1],best.b.lat,best.b.lon);
+ strip.className='asp-strip bad'; strip.hidden=false;
+ strip.textContent='⚠ TRAFFIC — '+best.d.toFixed(1)+' MI · '+(best.rel>=0?Math.round(best.rel)+' FT ABOVE':Math.round(-best.rel)+' FT BELOW')+' · '+trfClock(brg,R.heading).toUpperCase()+(best.b.cs?' · '+best.b.cs:'');
+ var last=TRF.lastAlert[best.b.id]||0;
+ if(now-last>60000){
+   TRF.lastAlert[best.b.id]=now;
+   voiceSay('Traffic, '+trfSpokenDist(best.d)+trfSpokenAlt(best.rel)+'.','queue');
+ }
+}
+function trfFlightStart(){
+ trfRenderState();
+ if(TRF.timer){clearInterval(TRF.timer);TRF.timer=null}
+ if(TRF.on&&TRF.key){trfPoll();TRF.timer=setInterval(trfPoll,8000)}
+}
+function trfFlightStop(){
+ if(TRF.timer){clearInterval(TRF.timer);TRF.timer=null}
+ var s=$('trfStrip'); if(s)s.hidden=true;
+ TRF.prev={};
+ if(TRF.group&&window.L){TRF.group.clearLayers();TRF.marks={}}
+}
+function trfInit(){
+ var k=$('ssKey'); if(k){k.value=TRF.key;k.addEventListener('change',function(){TRF.key=k.value.trim();SB_STORE.set('safeskyKey',TRF.key);TRF.state='init';trfRenderState();if(flying)trfFlightStart();showToast(TRF.key?'SafeSky key saved on this device.':'SafeSky key cleared.')})}
+ var t=$('ssTrafficOn'); if(t){t.checked=TRF.on;t.addEventListener('change',function(){TRF.on=t.checked;SB_STORE.set('trafficOn',TRF.on);trfRenderState();if(flying){if(TRF.on)trfFlightStart();else trfFlightStop()}})}
+ trfRenderState();
+}
+// Verification hook: feeds a documented-shape beacons array through the real pipeline.
+window.__sbTrafficInject=function(arr){if(Array.isArray(arr))trfProcess(arr)};
+// ---------- Aircraft fleet (v8.2: multiple aircraft) ----------
+// Store 'fleet': {list:[{id,name,tank,burn,cruise,reserve,mt:[plug,belt,wing,reserve],
+// fuelStart}], active:id}. The Hangar form edits the ACTIVE aircraft; acProfile()
+// keeps reading the form, so all flight math is unchanged. A v8.1 store migrates
+// its single 'hangar' profile into the first aircraft — nothing is lost.
+var FLEET=(function(){
+ var f=SB_STORE.get('fleet',null);
+ if(f&&Array.isArray(f.list)&&f.list.length&&f.list.every(function(a){return a&&a.id}))return f;
+ var hg=SB_STORE.get('hangar',null)||{};
+ var a={id:'ac'+Date.now().toString(36),name:(hg.name!=null?String(hg.name):''),tank:hg.tank!=null?hg.tank:4.5,burn:hg.burn!=null?hg.burn:1.1,cruise:hg.cruise!=null?hg.cruise:27,reserve:hg.reserve!=null?hg.reserve:30,mt:Array.isArray(hg.mt)?hg.mt:[0,0,0,0],fuelStart:hg.fuelStart!=null?hg.fuelStart:4.0};
+ var nf={list:[a],active:a.id}; SB_STORE.set('fleet',nf); return nf;
+})();
+function saveFleet(){SB_STORE.set('fleet',FLEET)}
+function activeAc(){for(var i=0;i<FLEET.list.length;i++)if(FLEET.list[i].id===FLEET.active)return FLEET.list[i];return FLEET.list[0]}
+function saveHangar(){ // writes the Hangar form into the ACTIVE aircraft
+ var a=activeAc(); if(!a)return;
+ a.name=$('hgName').value; a.tank=$('hgTank').value; a.burn=$('hgBurn').value; a.cruise=$('hgCruise').value; a.reserve=$('hgReserve').value;
+ a.mt=[$('mtPlug').value,$('mtBelt').value,$('mtWing').value,$('mtReserve').value]; a.fuelStart=$('fuelStart').value;
+ saveFleet(); renderAcList(); syncPfAcSel();
+}
+function loadActiveAc(){
+ var a=activeAc(); if(!a)return;
+ $('hgName').value=a.name||''; $('hgTank').value=a.tank; $('hgBurn').value=a.burn; $('hgCruise').value=a.cruise;
+ $('hgReserve').value=a.reserve; $('reserveSel').value=a.reserve;
+ ['mtPlug','mtBelt','mtWing','mtReserve'].forEach(function(id,i){$(id).value=(a.mt&&a.mt[i]!=null)?a.mt[i]:0});
+ if(a.fuelStart!=null)$('fuelStart').value=a.fuelStart;
+ $('hgAcNameHdr').textContent=(a.name||'').trim()||'Unnamed aircraft';
+ syncMaint(); syncProfileTxt();
+}
+function setActiveAc(id){
+ if(!id||id===FLEET.active)return;
+ if(!FLEET.list.some(function(a){return a.id===id}))return;
+ saveHangar(); // bank the form into the aircraft being left
+ FLEET.active=id; saveFleet(); loadActiveAc(); renderAcList(); syncPfAcSel(); renderLogbook(); updateRTH();
+ showToast('Active aircraft: '+((activeAc().name||'').trim()||'Unnamed aircraft'));
+}
+function acAdd(){
+ saveHangar();
+ var a={id:'ac'+Date.now().toString(36)+Math.floor(Math.random()*997),name:'',tank:4.5,burn:1.1,cruise:27,reserve:30,mt:[0,0,0,0],fuelStart:4.0};
+ FLEET.list.push(a); FLEET.active=a.id; saveFleet(); loadActiveAc(); renderAcList(); syncPfAcSel(); renderLogbook();
+ showToast('New aircraft added — give it a name and its real numbers in the profile below.');
+ var n=$('hgName'); if(n){n.focus();n.select()}
+}
+var acRemoveArm=false,acRemoveTimer=null;
+function acRemove(){
+ if(FLEET.list.length<=1){showToast('You need at least one aircraft — add another before removing this one.');return}
+ if(!acRemoveArm){acRemoveArm=true;$('acRemoveBtn').textContent='Tap again to confirm remove';acRemoveTimer=setTimeout(function(){acRemoveArm=false;$('acRemoveBtn').textContent='Remove this aircraft'},4000);return}
+ clearTimeout(acRemoveTimer); acRemoveArm=false; $('acRemoveBtn').textContent='Remove this aircraft';
+ var gone=activeAc();
+ FLEET.list=FLEET.list.filter(function(a){return a.id!==gone.id});
+ FLEET.active=FLEET.list[0].id; saveFleet(); loadActiveAc(); renderAcList(); syncPfAcSel(); renderLogbook(); updateRTH();
+ showToast('Removed '+((gone.name||'').trim()||'aircraft')+'. Flights it logged stay in the logbook.');
+}
+function acTotals(a){
+ var lb=SB_STORE.get('logbook',[]); if(!Array.isArray(lb))lb=[];
+ var n=0,hrs=0;
+ lb.forEach(function(f){ if(logEntryMatchesAc(f,a.id)){n++; if(f.durSec!=null)hrs+=f.durSec/3600; else if(f.dur){var p=String(f.dur).split(':').map(Number); if(p.length===2)hrs+=(p[0]*60+p[1])/3600; else if(p.length===3)hrs+=p[0]+p[1]/60+p[2]/3600}} });
+ return {n:n,hrs:hrs};
+}
+function renderAcList(){
+ var box=$('acList'); if(!box)return;
+ box.innerHTML=FLEET.list.map(function(a){
+   var t=acTotals(a); var active=a.id===FLEET.active;
+   return '<div class="ac-row"><div class="ac-main"><div class="ac-name">'+escapeHtml((a.name||'').trim()||'Unnamed aircraft')+'</div><div class="ac-sub">Tank '+(a.tank||'—')+' gal · Burn '+(a.burn||'—')+' gal/hr · Cruise '+(a.cruise||'—')+' mph · '+t.n+' flight'+(t.n===1?'':'s')+' · '+t.hrs.toFixed(1)+' hrs logged</div></div>'
+     +(active?'<span class="fw-pill st-live">ACTIVE</span>':'<button class="btn" data-acact="'+a.id+'" style="min-height:44px">Make active</button>')
+     +'</div>';
+ }).join('');
+ box.querySelectorAll('[data-acact]').forEach(function(b){b.addEventListener('click',function(){setActiveAc(b.dataset.acact)})});
+}
+function syncPfAcSel(){
+ var s=$('pfAcSel'); if(!s)return;
+ var opts=FLEET.list.map(function(a){return '<option value="'+a.id+'">'+escapeHtml((a.name||'').trim()||'Unnamed aircraft')+'</option>'}).join('');
+ if(s.innerHTML!==opts)s.innerHTML=opts;
+ s.value=FLEET.active;
+}
+function onLocChanged(){tfrLoad(false);aspLoad(false)}
+function groundDataRender(){tfrRender();aspLoad(false);trfRenderState();renderAcList()}
 // ---------- On-device persistence: hangar, checklist, logbook ----------
 (function(){
- var hg=SB_STORE.get('hangar',null);
- if(hg){if(hg.name!=null)$('hgName').value=hg.name;if(hg.tank!=null)$('hgTank').value=hg.tank;if(hg.burn!=null)$('hgBurn').value=hg.burn;if(hg.cruise!=null)$('hgCruise').value=hg.cruise;if(hg.reserve!=null){$('hgReserve').value=hg.reserve;$('reserveSel').value=hg.reserve}if(hg.mt){['mtPlug','mtBelt','mtWing','mtReserve'].forEach(function(id,i){if(hg.mt[i]!=null)$(id).value=hg.mt[i]})}if(hg.fuelStart!=null)$('fuelStart').value=hg.fuelStart;}
- function saveHangar(){SB_STORE.set('hangar',{name:$('hgName').value,tank:$('hgTank').value,burn:$('hgBurn').value,cruise:$('hgCruise').value,reserve:$('hgReserve').value,mt:[$('mtPlug').value,$('mtBelt').value,$('mtWing').value,$('mtReserve').value],fuelStart:$('fuelStart').value});}
+ loadActiveAc();
  ['hgName','hgTank','hgBurn','hgCruise','mtPlug','mtBelt','mtWing','mtReserve','fuelStart'].forEach(function(id){$(id).addEventListener('input',saveHangar)});
  $('hgReserve').addEventListener('change',saveHangar);$('reserveSel').addEventListener('change',saveHangar);
- var ck=SB_STORE.get('checklist',null);
- var boxes=document.querySelectorAll('#checklist input[type=checkbox]');
- boxes.forEach(function(b,i){if(ck&&ck[i])b.checked=true;b.addEventListener('change',function(){var arr=[];boxes.forEach(function(x){arr.push(x.checked)});SB_STORE.set('checklist',arr);renderFlyChecks()})});
+ $('acAddBtn').addEventListener('click',acAdd);
+ $('acRemoveBtn').addEventListener('click',acRemove);
+ $('pfAcSel').addEventListener('change',function(){setActiveAc(this.value)});
+ var lfs=$('logFilterSel'); if(lfs)lfs.addEventListener('change',function(){SB_STORE.set('logFilter',this.value);renderLogbook()});
+ renderAcList(); syncPfAcSel();
  window._sbSaveFlight=function(entry){
    var arr=SB_STORE.get('logbook',[]);if(!Array.isArray(arr))arr=[];
    arr.unshift(entry); arr=arr.slice(0,200);
@@ -2381,6 +2941,7 @@ function renderFlyChecks(){
 
 // ---------- Init ----------
 syncProfileTxt(); syncMaint(); updateRTH(); initLocation();
+tfrLoad(false); aspLoad(false); trfInit(); // v8.2: TFR + airspace data warm-up, SafeSky settings
 (function(){var f=null;try{f=new URLSearchParams(location.search).get('follow')}catch(e){} if(f&&typeof openFollow==='function')openFollow(f)})();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
